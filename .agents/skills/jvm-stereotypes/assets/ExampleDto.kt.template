@@ -1,0 +1,14 @@
+package __MODEL_PACKAGE__
+
+/**
+ * Exemple natif Kotlin : les propriétés fournissent leurs accesseurs sans Lombok.
+ * Employer une data class lorsque sa sémantique de valeur convient au transfert.
+ * Le marqueur Dto n'exige pas à lui seul une égalité par valeur.
+ */
+data class __NAME__Dto(
+    var label: String? = null,
+) : Dto {
+    companion object {
+        private const val serialVersionUID: Long = 1L
+    }
+}

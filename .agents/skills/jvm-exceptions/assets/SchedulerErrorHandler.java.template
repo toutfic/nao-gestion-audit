@@ -1,0 +1,27 @@
+package __EXCEPTION_PACKAGE__.impl;
+
+import __EXCEPTION_PACKAGE__.ExceptionLogService;
+import org.springframework.stereotype.Component;
+import org.springframework.util.ErrorHandler;
+
+/**
+ * Journalise l'échec déjà sorti d'un scheduler et de sa transaction métier.
+ * Le callback du framework reçoit le Throwable ; ce composant ne relance pas
+ * l'erreur afin de préserver les prochaines occurrences du traitement récurrent.
+ * La configuration injecte ErrorHandler avec le qualifier schedulerErrorHandler,
+ * sans importer cette classe interne depuis un autre domaine.
+ */
+@Component("schedulerErrorHandler")
+public class SchedulerErrorHandler implements ErrorHandler {
+
+    private final ExceptionLogService exceptionLogService;
+
+    public SchedulerErrorHandler(ExceptionLogService exceptionLogService) {
+        this.exceptionLogService = exceptionLogService;
+    }
+
+    @Override
+    public void handleError(Throwable exception) {
+        exceptionLogService.failed("Échec du traitement planifié.", exception);
+    }
+}

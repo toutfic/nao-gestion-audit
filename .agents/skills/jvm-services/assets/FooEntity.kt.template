@@ -1,0 +1,29 @@
+package __PACKAGE__
+
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.GenerationType
+import jakarta.persistence.Id
+import jakarta.persistence.Table
+
+/**
+ * Porte l'état persistant de Foo, distinct du contrat exposé par l'API.
+ * Le type reste dans le package public du domaine pour les contrats de lecture,
+ * jamais dans impl ; le contrôleur retourne des ressources, pas cette entité.
+ * Le constructeur sans argument et les membres ouverts permettent l'usage JPA
+ * sans imposer un plugin de compilation. L'id est absent avant persistance.
+ * Le service valide le libellé ; la base interdit également sa valeur null.
+ * L'entité conserve une identité de persistance, sans égalité de data class.
+ */
+@Entity
+@Table(name = "foos")
+open class FooEntity {
+
+    @field:Id
+    @field:GeneratedValue(strategy = GenerationType.IDENTITY)
+    open var id: Long? = null
+
+    @field:Column(nullable = false)
+    open var label: String? = null
+}

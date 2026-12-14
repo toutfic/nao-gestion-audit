@@ -1,0 +1,15 @@
+package __PACKAGE__;
+
+import __EXCEPTION_PACKAGE__.BusinessException;
+
+/**
+ * Spécialise les refus métier du CRUD sans introduire une nouvelle famille racine.
+ * Le code et les arguments restent indépendants de la langue et du protocole ;
+ * le handler central BusinessException produit la réponse traduite et la trace.
+ */
+public class FooValidationException extends BusinessException {
+
+    public FooValidationException(String code, Object... arguments) {
+        super(code, arguments);
+    }
+}

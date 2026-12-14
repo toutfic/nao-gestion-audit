@@ -1,0 +1,18 @@
+package __I18N_PACKAGE__;
+
+import java.util.Locale;
+
+/**
+ * Produit un texte destiné à un canal sans traduction cliente, comme un courriel
+ * ou un document généré. La locale est celle du destinataire, explicitement fournie
+ * par le cas d'usage ; ni la langue du thread HTTP ni celle de la JVM ne la choisit.
+ * Les API à destination du front transmettent leurs codes et paramètres directement.
+ */
+public interface UserMessageService {
+
+    /**
+     * Résout un code avec ses paramètres contrôlés pour ce contenu serveur.
+     * Le catalogue de base et le repli générique sont anglais dans cet exemple.
+     */
+    String resolve(String code, Object[] arguments, Locale recipientLocale);
+}

@@ -1,0 +1,44 @@
+package __CONFIGURATION_PACKAGE__;
+
+import java.util.concurrent.ThreadPoolExecutor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+
+/**
+ * Fournit l'exécuteur des méthodes portant une annotation @Async sans qualificatif.
+ * Le nom taskExecutor permet à Spring de sélectionner ce bean lorsque plusieurs
+ * exécuteurs existent. Fusionner cette configuration avec celle du projet si elle
+ * est déjà présente ; un AsyncConfigurer existant doit conserver le même routage.
+ * Les valeurs par défaut sont illustratives : le développeur les ajuste à la charge
+ * et aux ressources de l'application. Remplacer le paramètre de package avant copie.
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableAsync
+public class AsyncConfiguration {
+
+    /**
+     * Borne les threads et la file d'attente sans exécuter une surcharge dans le
+     * thread appelant. Une saturation est signalée au producteur de la tâche.
+     * Spring initialise et arrête ce bean ; une initialisation manuelle est inutile.
+     */
+    @Bean(name = "taskExecutor")
+    public ThreadPoolTaskExecutor taskExecutor(
+            @Value("${devops.async.core-pool-size:2}") int corePoolSize,
+            @Value("${devops.async.max-pool-size:4}") int maxPoolSize,
+            @Value("${devops.async.queue-capacity:100}") int queueCapacity) {
+        if (corePoolSize < 1 || maxPoolSize < corePoolSize || queueCapacity < 0) {
+            throw new IllegalArgumentException("La capacité de l'exécuteur asynchrone est incohérente");
+        }
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(corePoolSize);
+        executor.setMaxPoolSize(maxPoolSize);
+        executor.setQueueCapacity(queueCapacity);
+        executor.setThreadNamePrefix("async-");
+        // Un refus explicite conserve la borne de concurrence et rend la saturation observable.
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
+        return executor;
+    }
+}

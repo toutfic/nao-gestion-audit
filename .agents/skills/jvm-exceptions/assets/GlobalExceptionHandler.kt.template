@@ -1,0 +1,157 @@
+package __EXCEPTION_PACKAGE__.impl
+
+import __EXCEPTION_PACKAGE__.ApplicationSecurityException
+import __EXCEPTION_PACKAGE__.BusinessException
+import __EXCEPTION_PACKAGE__.ErrorApiDto
+import __EXCEPTION_PACKAGE__.ErrorException
+import __EXCEPTION_PACKAGE__.ExceptionLogService
+import __EXCEPTION_PACKAGE__.TechnicalException
+import java.util.Collections
+import java.util.IdentityHashMap
+import org.springframework.core.Ordered
+import org.springframework.core.annotation.Order
+import org.springframework.core.annotation.AnnotatedElementUtils
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
+import org.springframework.http.ResponseEntity
+import org.springframework.web.HttpRequestMethodNotSupportedException
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.context.request.WebRequest
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
+
+/**
+ * Traduit les exceptions en contrat HTTP public sans exposer leurs diagnostics.
+ * Les traitements propres à un domaine gardent la priorité sur ce dernier recours.
+ * Spring conserve ses statuts et en-têtes protocolaires : JSON/paramètres invalides
+ * restent 400, une méthode interdite reste 405 avec Allow, etc.
+ * Le client reçoit les codes et paramètres publics et choisit sa traduction.
+ * Ce handler ne dépend ni d'un catalogue serveur ni de la locale de la requête.
+ * L'authentification et son éventuel 401 restent au mécanisme de sécurité du projet.
+ * Les exceptions Spring Security et les statuts déclarés par ResponseStatus sont
+ * délégués aux mécanismes existants en relançant l'exception originale.
+ */
+@RestControllerAdvice
+@Order(Ordered.LOWEST_PRECEDENCE)
+class GlobalExceptionHandler(
+    private val exceptionLogService: ExceptionLogService,
+) : ResponseEntityExceptionHandler() {
+
+    @ExceptionHandler(BusinessException::class)
+    fun handleBusiness(exception: BusinessException): ResponseEntity<ErrorApiDto> {
+        exceptionLogService.handled("Refus métier : ${exception.code}", exception)
+        return ResponseEntity.badRequest().body(
+            body(exception.code, exception.arguments),
+        )
+    }
+
+    @ExceptionHandler(ApplicationSecurityException::class)
+    fun handleSecurity(exception: ApplicationSecurityException): ResponseEntity<ErrorApiDto> {
+        exceptionLogService.handled("Autorisation refusée : ${exception.code}", exception)
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+            body(exception.code, exception.arguments),
+        )
+    }
+
+    @ExceptionHandler(TechnicalException::class)
+    fun handleTechnical(exception: TechnicalException): ResponseEntity<ErrorApiDto> =
+        failed(exception, "error.technical")
+
+    @ExceptionHandler(ErrorException::class)
+    fun handleInvariant(exception: ErrorException): ResponseEntity<ErrorApiDto> =
+        failed(exception, "error.unexpected")
+
+    @ExceptionHandler(Exception::class)
+    fun handleUnexpected(exception: Exception): ResponseEntity<ErrorApiDto> {
+        if (isSpringSecurityFailure(exception)) {
+            // La chaîne de sécurité doit observer et journaliser son propre refus.
+            throw exception
+        }
+        val declaredStatus = findResponseStatus(exception)
+        if (declaredStatus != null) {
+            val message = "Statut HTTP déclaré : ${declaredStatus.code.value()}"
+            if (declaredStatus.code.is5xxServerError) exceptionLogService.failed(message, exception)
+            else exceptionLogService.handled(message, exception)
+            // Le resolver Spring conserve le statut, la raison et ses règles de réponse.
+            throw exception
+        }
+        return failed(exception, "error.unexpected")
+    }
+
+    /**
+     * Supprime le WARN spécifique 405 de la classe parente au profit de la politique
+     * DEBUG commune, en conservant les en-têtes calculés par Spring.
+     */
+    protected override fun handleHttpRequestMethodNotSupported(
+        exception: HttpRequestMethodNotSupportedException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? = handleExceptionInternal(exception, null, headers, status, request)
+
+    /**
+     * Remplace le corps technique de Spring, sans reclasser ses erreurs HTTP.
+     * Les erreurs d'entrée sont DEBUG ; les erreurs serveur sont ERROR seulement.
+     * La classe parente conserve la gestion d'une réponse déjà engagée.
+     */
+    protected override fun handleExceptionInternal(
+        exception: Exception,
+        ignoredBody: Any?,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val code = if (status.is5xxServerError) {
+            exceptionLogService.failed("Échec HTTP du framework : ${status.value()}", exception)
+            "error.unexpected"
+        } else {
+            exceptionLogService.handled("Requête HTTP refusée : ${status.value()}", exception)
+            if (status.value() == 400) "error.invalid-request" else "error.request"
+        }
+        return super.handleExceptionInternal(exception, body(code, emptyArray()), headers, status, request)
+    }
+
+    /** Le message brut et la cause restent exclusivement dans les logs serveur. */
+    private fun failed(exception: Exception, code: String): ResponseEntity<ErrorApiDto> {
+        exceptionLogService.failed("Échec de la requête HTTP.", exception)
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(body(code, emptyArray()))
+    }
+
+    /**
+     * Reconnaît les contrats publics sans imposer une dépendance Spring Security
+     * au module web. Seule la hiérarchie de classes est lue, sans accès privé.
+     */
+    private fun isSpringSecurityFailure(exception: Throwable): Boolean {
+        val visited = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
+        var current: Throwable? = exception
+        while (current != null && visited.add(current)) {
+            var type: Class<*>? = current.javaClass
+            while (type != null) {
+                if (type.name == "org.springframework.security.core.AuthenticationException" ||
+                    type.name == "org.springframework.security.access.AccessDeniedException"
+                ) return true
+                type = type.superclass
+            }
+            current = current.cause
+        }
+        return false
+    }
+
+    /** Suit les causes Exception comme le resolver ResponseStatus de Spring. */
+    private fun findResponseStatus(exception: Exception): ResponseStatus? {
+        val visited = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
+        var current: Throwable? = exception
+        while (current is Exception && visited.add(current)) {
+            val annotation = AnnotatedElementUtils.findMergedAnnotation(current.javaClass, ResponseStatus::class.java)
+            if (annotation != null) return annotation
+            current = current.cause
+        }
+        return null
+    }
+
+    /** Aucune traduction serveur : la locale du client ne modifie pas ce contrat. */
+    private fun body(code: String, arguments: Array<out Any?>): ErrorApiDto = ErrorApiDto(code, arguments)
+}

@@ -1,0 +1,11 @@
+package __HEALTHCHECK_VALUE_PACKAGE__
+
+/**
+ * Identifiants Kotlin stables partagés par les annotations, le catalogue et le listener.
+ * La valeur reste identique entre déploiements pour coordonner toutes les instances.
+ * Une const val peut être employée dans les annotations Java consommées depuis Kotlin.
+ * Le catalogue configuré doit contenir exactement la valeur après adaptation.
+ */
+object HealthcheckValue {
+    const val __JOB_CONSTANT__: String = "__STABLE_JOB_NAME__"
+}

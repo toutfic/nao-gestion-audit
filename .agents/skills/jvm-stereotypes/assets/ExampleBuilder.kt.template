@@ -1,0 +1,25 @@
+package __MODEL_PACKAGE__
+
+/**
+ * Assemble progressivement un DTO Kotlin avec un état propre à chaque builder.
+ * Le companion object fournit le point d'entrée statique JVM ; les étapes fluides
+ * gardent l'instance et build produit le résultat. Utiliser le modèle de DTO
+ * Kotlin natif associé, dont le paramètre de construction s'appelle label.
+ */
+class __NAME__Builder private constructor() {
+
+    private var label: String? = null
+
+    companion object {
+        /** Crée une construction indépendante, également appelable statiquement en Java. */
+        @JvmStatic
+        fun builder(): __NAME__Builder = __NAME__Builder()
+    }
+
+    fun withLabel(label: String?): __NAME__Builder = apply {
+        this.label = label
+    }
+
+    /** Chaque résultat est un nouvel objet ; il ne partage pas l'état mutable du builder. */
+    fun build(): __NAME__Dto = __NAME__Dto(label = label)
+}

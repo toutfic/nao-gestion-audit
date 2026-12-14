@@ -1,0 +1,17 @@
+package __MODEL_PACKAGE__
+
+/**
+ * Représentation Kotlin dont l'identifiant réalise la propriété de Resource.
+ * Son cycle de vie métier propre doit avoir été établi dans le SI ; la présence
+ * d'une clé de persistance sur une composante ne suffit pas à choisir ce modèle.
+ * Remplacer __ID_TYPE__ par le type complet voulu, par exemple Long? ou
+ * java.util.UUID. Choisir la nullabilité selon le contrat, sans valeur arbitraire.
+ */
+data class __NAME__Resource(
+    override var id: __ID_TYPE__,
+    var label: String? = null,
+) : Resource<__ID_TYPE__> {
+    companion object {
+        private const val serialVersionUID: Long = 1L
+    }
+}

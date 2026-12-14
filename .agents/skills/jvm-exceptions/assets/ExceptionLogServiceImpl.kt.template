@@ -1,0 +1,83 @@
+package __EXCEPTION_PACKAGE__.impl
+
+import __EXCEPTION_PACKAGE__.ExceptionLogService
+import java.lang.ref.ReferenceQueue
+import java.lang.ref.WeakReference
+import java.util.Collections
+import java.util.IdentityHashMap
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+
+/**
+ * Applique la politique commune de logs derrière le contrat public du domaine.
+ * La récupération possède deux traces complémentaires ; l'échec n'a qu'un ERROR.
+ * Après cet ERROR, la même instance d'exception, ses causes et leurs enveloppes
+ * ne produisent plus de ligne via ce bean, même lors du retour d'un Future en HTTP.
+ * La comparaison est une identité mémoire, jamais une égalité de message.
+ * Les références faibles ne retiennent pas les exceptions ; la file est purgée
+ * au prochain appel. Le verrou privé rend vérification et émission atomiques.
+ */
+@Service
+class ExceptionLogServiceImpl : ExceptionLogService {
+
+    private val failureMonitor = Any()
+    private val collectedFailures = ReferenceQueue<Throwable>()
+    private val reportedFailures = mutableSetOf<FailureReference>()
+
+    override fun handled(message: String, exception: Throwable) {
+        synchronized(failureMonitor) {
+            if (shouldLog(exception, false)) logger.debug(message, exception)
+        }
+    }
+
+    override fun recovered(message: String, exception: Throwable) {
+        synchronized(failureMonitor) {
+            if (shouldLog(exception, false)) {
+                logger.debug(message, exception)
+                logger.warn(message)
+            }
+        }
+    }
+
+    override fun failed(message: String, exception: Throwable) {
+        synchronized(failureMonitor) {
+            if (shouldLog(exception, true)) logger.error(message, exception)
+        }
+    }
+
+    /**
+     * Appelé sous le verrou privé ; DEBUG/WARN ne marquent jamais une panne,
+     * afin qu'une escalade ultérieure vers ERROR reste visible.
+     */
+    private fun shouldLog(exception: Throwable, markFailure: Boolean): Boolean {
+        while (true) {
+            val collected = collectedFailures.poll() ?: break
+            if (collected is FailureReference) reportedFailures.remove(collected)
+        }
+        val causes = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
+        var current: Throwable? = exception
+        while (current != null && causes.add(current)) current = current.cause
+        if (causes.any { reportedFailures.contains(FailureReference(it, null)) }) return false
+        if (markFailure) causes.forEach { reportedFailures.add(FailureReference(it, collectedFailures)) }
+        return true
+    }
+
+    /** La clé garde un hash d'identité stable après libération du référent. */
+    private class FailureReference(exception: Throwable, queue: ReferenceQueue<Throwable>?) :
+        WeakReference<Throwable>(exception, queue) {
+
+        private val identityHash = System.identityHashCode(exception)
+
+        override fun hashCode(): Int = identityHash
+
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            val referent = get()
+            return referent != null && other is FailureReference && referent === other.get()
+        }
+    }
+
+    private companion object {
+        val logger = LoggerFactory.getLogger(ExceptionLogServiceImpl::class.java)
+    }
+}

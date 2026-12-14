@@ -1,0 +1,46 @@
+package __EXCEPTION_PACKAGE__
+
+import __MARKER_PACKAGE__.Dto
+import java.math.BigDecimal
+import java.math.BigInteger
+
+/**
+ * Transmet au client le code stable et les paramètres de sa propre traduction.
+ * Aucun message humain ni diagnostic interne ne fait partie du contrat HTTP.
+ * Le producteur fournit uniquement des valeurs destinées au client ; cette ultime
+ * défense neutralise les objets complexes en null sans décaler les paramètres.
+ * Les secrets ou diagnostics déjà placés dans une String ne sont pas détectables ici.
+ */
+class ErrorApiDto @JvmOverloads constructor(
+    var code: String,
+    arguments: Array<out Any?> = emptyArray(),
+) : Dto {
+
+    private var storedArguments: List<Any?> = arguments.map(::publicArgument)
+
+    /** Les copies protègent le contrat des modifications de listes par l'appelant. */
+    var arguments: List<Any?>
+        get() = storedArguments.toList()
+        set(value) {
+            storedArguments = value.map(::publicArgument)
+        }
+
+    companion object {
+        private const val serialVersionUID: Long = 1L
+
+        /** N'appelle jamais toString sur un objet arbitraire, même pour le neutraliser. */
+        private fun publicArgument(argument: Any?): Any? {
+            if (argument == null) return null
+            val type = argument.javaClass
+            return when {
+                type == String::class.java || type == Boolean::class.javaObjectType ||
+                    type == Byte::class.javaObjectType || type == Short::class.javaObjectType ||
+                    type == Int::class.javaObjectType || type == Long::class.javaObjectType ||
+                    type == BigInteger::class.java || type == BigDecimal::class.java -> argument
+                type == Float::class.javaObjectType && (argument as Float).isFinite() -> argument
+                type == Double::class.javaObjectType && (argument as Double).isFinite() -> argument
+                else -> null
+            }
+        }
+    }
+}

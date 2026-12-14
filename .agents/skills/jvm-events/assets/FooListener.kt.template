@@ -1,0 +1,18 @@
+package __LISTENER_PACKAGE__
+
+import __EVENT_PACKAGE__.FooEvent
+import __HANDLER_SERVICE_PACKAGE__.__HANDLER_SERVICE_TYPE__
+import org.springframework.context.event.EventListener
+import org.springframework.stereotype.Component
+
+/**
+ * Route le type dédié FooEvent vers le service du domaine.
+ * Voir FooEvent et FooEventPublisherService ; aucune exécution Async n'est implicite.
+ */
+@Component
+class FooListener(private val service: __HANDLER_SERVICE_TYPE__) {
+    @EventListener
+    fun onFooEvent(event: FooEvent) {
+        service.__HANDLER_METHOD__(event.fooId)
+    }
+}

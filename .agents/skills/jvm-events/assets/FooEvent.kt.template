@@ -1,0 +1,9 @@
+package __EVENT_PACKAGE__
+
+/**
+ * Contrat dédié à Foo, avec une identité illustrative stable.
+ * Le producteur et le listener partagent le contrat sans importer leurs détails.
+ * Voir FooEventPublisherService et FooListener.onFooEvent avant de modifier le payload,
+ * afin de maintenir ensemble la publication et la consommation du contrat.
+ */
+data class FooEvent(val fooId: Long)

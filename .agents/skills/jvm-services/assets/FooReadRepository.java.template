@@ -1,0 +1,21 @@
+package __PACKAGE__;
+
+import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Expose uniquement les lectures autorisées depuis le package public du domaine.
+ * L'héritage du marqueur Spring Data et la sélection explicite des deux méthodes
+ * évitent d'exposer save/delete par un parent CrudRepository ou JpaRepository.
+ * Les lectures JVM peuvent retourner des entités ; l'API HTTP expose des ressources.
+ * Les écritures passent par FooService, jamais par ce contrat de lecture.
+ */
+@Repository
+public interface FooReadRepository extends org.springframework.data.repository.Repository<FooEntity, Long> {
+
+    Optional<FooEntity> findById(Long id);
+
+    Page<FooEntity> findAll(Pageable pageable);
+}

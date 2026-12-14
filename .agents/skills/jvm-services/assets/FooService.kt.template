@@ -1,0 +1,24 @@
+package __PACKAGE__
+
+/**
+ * Définit les cas d'usage CRUD indépendamment du transport HTTP.
+ * Cette interface est le contrat public du domaine, consommé hors de son impl.
+ * Son implémentation est cachée dans le sous-package impl : les consommateurs
+ * injectent ce contrat sans dépendre des détails de persistance ou de conversion.
+ * Les résultats sont des représentations, sans exposer les entités persistantes.
+ */
+interface FooService {
+    fun create(resource: FooApiResource): FooApiResource
+
+    fun read(id: Long): FooApiResource
+
+    /**
+     * Liste à partir de l'offset exact start ; count conserve le total correspondant.
+     * Les bornes start >= 0 et 1 <= limit <= 200 sont illustratives et ajustables.
+     */
+    fun list(start: Int, limit: Int): DynamicListDto<FooApiResource>
+
+    fun update(id: Long, resource: FooApiResource): FooApiResource
+
+    fun delete(id: Long)
+}

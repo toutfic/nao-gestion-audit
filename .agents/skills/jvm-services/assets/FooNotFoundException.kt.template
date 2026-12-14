@@ -1,0 +1,11 @@
+package __PACKAGE__
+
+import __EXCEPTION_PACKAGE__.BusinessException
+
+/**
+ * Signale l'absence d'un Foo attendu par le cas d'usage.
+ * Le code stable et son argument permettent la traduction sans lier le métier à HTTP.
+ * Le handler du domaine choisit 404 ; le service laisse remonter cette RuntimeException.
+ */
+class FooNotFoundException(id: Long) :
+    BusinessException("foo.not-found", arrayOf(id))

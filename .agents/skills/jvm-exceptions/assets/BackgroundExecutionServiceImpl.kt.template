@@ -1,0 +1,30 @@
+package __EXCEPTION_PACKAGE__.impl
+
+import __EXCEPTION_PACKAGE__.BackgroundExecutionService
+import __EXCEPTION_PACKAGE__.ExceptionLogService
+import __EXCEPTION_PACKAGE__.TechnicalException
+import java.util.concurrent.Callable
+import org.springframework.stereotype.Service
+
+/**
+ * Centralise l'observation des échecs dans le corps exécuté par Async.
+ * Le RuntimeException original est relancé ; une exception contrôlée est enveloppée
+ * avec sa cause. L'interruption est restaurée avant propagation. Les Error de
+ * la JVM ne sont pas capturées. operation est un nom technique de traitement.
+ */
+@Service
+class BackgroundExecutionServiceImpl(
+    private val exceptionLogService: ExceptionLogService,
+) : BackgroundExecutionService {
+
+    override fun <T> execute(operation: String, task: Callable<T>): T =
+        try {
+            task.call()
+        } catch (exception: Exception) {
+            if (exception is InterruptedException) Thread.currentThread().interrupt()
+            val message = "Échec du traitement de fond : $operation"
+            exceptionLogService.failed(message, exception)
+            if (exception is RuntimeException) throw exception
+            throw TechnicalException(message, exception)
+        }
+}

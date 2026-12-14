@@ -1,0 +1,28 @@
+package __RESOURCE_PACKAGE__
+
+import __MARKER_PACKAGE__.Resource
+
+/**
+ * Variante réservée à l'implémentation Kotlin d'une interface Resource Java existante.
+ * Le modèle métier a préalablement reconnu son cycle de vie propre dans le SI.
+ * Les méthodes getId/setId sont implémentées explicitement : une propriété Kotlin
+ * ne remplace pas automatiquement les méthodes de cette interface Java.
+ * Le stockage porte un autre nom pour éviter des signatures JVM d'accesseurs en doublon.
+ */
+class __NAME__Resource(
+    id: __ID_TYPE__,
+    var label: String? = null,
+) : Resource<__ID_TYPE__> {
+
+    private var resourceId: __ID_TYPE__ = id
+
+    override fun getId(): __ID_TYPE__ = resourceId
+
+    override fun setId(id: __ID_TYPE__): Unit {
+        resourceId = id
+    }
+
+    companion object {
+        private const val serialVersionUID: Long = 1L
+    }
+}

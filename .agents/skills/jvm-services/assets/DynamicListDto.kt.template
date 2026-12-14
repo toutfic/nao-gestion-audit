@@ -1,0 +1,22 @@
+package __PACKAGE__
+
+import __MARKER_PACKAGE__.Dto
+import java.io.Serializable
+
+/**
+ * Transporte une fenêtre de résultats et le nombre total d'éléments correspondants.
+ * [count] porte le total selon les mêmes filtres que [data], indépendamment de start,
+ * de limit et de la taille de la page ; une page vide ne force donc pas count à zéro.
+ * La liste est initialisée pour représenter une absence de résultat par [] plutôt
+ * que null. Le nom DynamicListDto conserve le contrat commun explicitement choisi.
+ * Le package du domaine est illustratif : réutiliser normalement l'enveloppe
+ * commune déjà présente dans le projet, sans en dupliquer une par domaine.
+ */
+data class DynamicListDto<R : Serializable>(
+    var data: MutableList<R> = mutableListOf(),
+    var count: Long = 0L,
+) : Dto {
+    companion object {
+        private const val serialVersionUID: Long = 1L
+    }
+}

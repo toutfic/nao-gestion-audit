@@ -1,0 +1,32 @@
+package __MODEL_PACKAGE__;
+
+/**
+ * Construit progressivement un objet de transfert à partir d'un point d'entrée statique.
+ * Chaque appel à builder crée un état de construction indépendant ; les méthodes
+ * fluides rendent ce builder et build crée le produit final. La présence d'une
+ * fabrique statique ne fait pas de cette classe une collection de méthodes Utils.
+ */
+public final class __NAME__Builder {
+
+    private String label;
+
+    private __NAME__Builder() {
+    }
+
+    /** Ouvre une construction indépendante, sans état partagé entre appels. */
+    public static __NAME__Builder builder() {
+        return new __NAME__Builder();
+    }
+
+    public __NAME__Builder withLabel(String label) {
+        this.label = label;
+        return this;
+    }
+
+    /** Produit un nouvel objet à chaque appel, à partir de l'état courant du builder. */
+    public __NAME__Dto build() {
+        __NAME__Dto result = new __NAME__Dto();
+        result.setLabel(label);
+        return result;
+    }
+}

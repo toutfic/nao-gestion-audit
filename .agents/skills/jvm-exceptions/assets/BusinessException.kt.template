@@ -1,0 +1,20 @@
+package __EXCEPTION_PACKAGE__
+
+/**
+ * Signale une règle métier refusant une opération, sans dépendance au transport.
+ * Le code stable et ses paramètres publics sont transmis sans traduction au client.
+ * Un canal sans rendu client peut traduire séparément son contenu côté serveur.
+ * Les copies défensives protègent la structure du tableau, pas les objets contenus ;
+ * fournir des valeurs appropriées au message public et à sa durée de vie.
+ */
+open class BusinessException @JvmOverloads constructor(
+    val code: String,
+    arguments: Array<out Any?> = emptyArray(),
+    cause: Throwable? = null,
+) : RuntimeException(code, cause) {
+
+    private val storedArguments = arguments.copyOf()
+
+    val arguments: Array<out Any?>
+        get() = storedArguments.copyOf()
+}

@@ -1,0 +1,113 @@
+package __EXCEPTION_PACKAGE__.impl;
+
+import __EXCEPTION_PACKAGE__.ExceptionLogService;
+import java.lang.ref.Reference;
+import java.lang.ref.ReferenceQueue;
+import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+/**
+ * Applique la politique commune de logs derrière le contrat public du domaine.
+ * La récupération possède deux traces complémentaires ; l'échec n'a qu'un ERROR.
+ * Après cet ERROR, la même instance d'exception, ses causes et leurs enveloppes
+ * ne produisent plus de ligne via ce bean, même lors du retour d'un Future en HTTP.
+ * La comparaison est une identité mémoire, jamais une égalité de message.
+ * Les références faibles ne retiennent pas les exceptions ; la file est purgée
+ * au prochain appel. Le verrou privé rend vérification et émission atomiques.
+ */
+@Service
+public class ExceptionLogServiceImpl implements ExceptionLogService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ExceptionLogServiceImpl.class);
+
+    private final Object failureMonitor = new Object();
+    private final ReferenceQueue<Throwable> collectedFailures = new ReferenceQueue<>();
+    private final Set<FailureReference> reportedFailures = new HashSet<>();
+
+    @Override
+    public void handled(String message, Throwable exception) {
+        synchronized (failureMonitor) {
+            if (shouldLog(exception, false)) {
+                LOGGER.debug(message, exception);
+            }
+        }
+    }
+
+    @Override
+    public void recovered(String message, Throwable exception) {
+        synchronized (failureMonitor) {
+            if (shouldLog(exception, false)) {
+                LOGGER.debug(message, exception);
+                LOGGER.warn(message);
+            }
+        }
+    }
+
+    @Override
+    public void failed(String message, Throwable exception) {
+        synchronized (failureMonitor) {
+            if (shouldLog(exception, true)) {
+                LOGGER.error(message, exception);
+            }
+        }
+    }
+
+    /**
+     * Appelé sous le verrou privé ; DEBUG/WARN ne marquent jamais une panne,
+     * afin qu'une escalade ultérieure vers ERROR reste visible.
+     */
+    private boolean shouldLog(Throwable exception, boolean markFailure) {
+        Reference<? extends Throwable> collected;
+        while ((collected = collectedFailures.poll()) != null) {
+            reportedFailures.remove(collected);
+        }
+        Set<Throwable> causes = Collections.newSetFromMap(new IdentityHashMap<>());
+        Throwable current = exception;
+        while (current != null && causes.add(current)) {
+            current = current.getCause();
+        }
+        for (Throwable cause : causes) {
+            if (reportedFailures.contains(new FailureReference(cause, null))) {
+                return false;
+            }
+        }
+        if (markFailure) {
+            for (Throwable cause : causes) {
+                reportedFailures.add(new FailureReference(cause, collectedFailures));
+            }
+        }
+        return true;
+    }
+
+    /** La clé garde un hash d'identité stable après libération du référent. */
+    private static final class FailureReference extends WeakReference<Throwable> {
+
+        private final int identityHash;
+
+        private FailureReference(Throwable exception, ReferenceQueue<Throwable> queue) {
+            super(exception, queue);
+            this.identityHash = System.identityHashCode(exception);
+        }
+
+        @Override
+        public int hashCode() {
+            return identityHash;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            Throwable referent = get();
+            return referent != null && other instanceof FailureReference reference
+                    && referent == reference.get();
+        }
+    }
+}

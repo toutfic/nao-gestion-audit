@@ -1,0 +1,10 @@
+package __EVENT_PACKAGE__;
+
+/**
+ * Contrat dédié à l'événement Foo, avec une identité illustrative stable.
+ * Le producteur et le listener partagent ce contrat sans dépendre de leurs impl.
+ * Voir FooEventPublisherService pour sa publication et FooListener.onFooEvent
+ * pour son routage : toute évolution du payload doit être vérifiée de ces deux côtés.
+ */
+public record FooEvent(long fooId) {
+}

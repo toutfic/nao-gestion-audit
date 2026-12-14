@@ -1,0 +1,18 @@
+package __EXCEPTION_PACKAGE__
+
+/**
+ * Centralise les niveaux de journalisation sans imposer une dépendance vers impl.
+ * Le message décrit l'opération ; le Throwable est transmis séparément pour
+ * conserver sa pile. Une panne n'est pas également écrite en DEBUG.
+ */
+interface ExceptionLogService {
+
+    /** Écrit en DEBUG une exception traitée et attendue à la frontière. */
+    fun handled(message: String, exception: Throwable)
+
+    /** Écrit DEBUG avec pile, puis WARN sans pile, après une récupération réelle. */
+    fun recovered(message: String, exception: Throwable)
+
+    /** Écrit une seule entrée ERROR avec pile pour un traitement en échec. */
+    fun failed(message: String, exception: Throwable)
+}

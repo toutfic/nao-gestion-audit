@@ -1,0 +1,30 @@
+package __WRAPPER_PACKAGE__
+
+import __INVOCATION_HANDLER_PACKAGE__.__INVOCATION_HANDLER_TYPE__
+import java.lang.reflect.Proxy
+import org.springframework.cache.CacheManager
+import org.springframework.stereotype.Component
+
+/**
+ * Enveloppe une cible dans un proxy typé qui ajoute le comportement du handler.
+ * Le rôle Wrapper reste prioritaire sur l'annotation Component de ce bean.
+ * Adapter le handler fourni par le projet ; son constructeur reçoit ici la cible
+ * et le gestionnaire de cache, sans inventer d'implémentation métier dans ce modèle.
+ */
+@Component
+class __NAME__Wrapper(
+    private val cacheManager: CacheManager,
+) {
+    /** Vérifie le contrat avant de rendre un proxy sous l'interface attendue. */
+    fun <T : Any> wrap(target: T, wrapperInterface: Class<T>): T {
+        require(wrapperInterface.isInterface && wrapperInterface.isInstance(target)) {
+            "Le wrapper exige une interface implémentée par la cible"
+        }
+        val proxy = Proxy.newProxyInstance(
+            wrapperInterface.classLoader,
+            arrayOf<Class<*>>(wrapperInterface),
+            __INVOCATION_HANDLER_TYPE__(target, cacheManager),
+        )
+        return wrapperInterface.cast(proxy)
+    }
+}

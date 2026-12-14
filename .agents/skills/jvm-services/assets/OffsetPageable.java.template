@@ -1,0 +1,84 @@
+package __PACKAGE__.impl;
+
+import java.util.Objects;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
+/**
+ * Adapte un décalage d'éléments exact au contrat Pageable, sans bean Spring.
+ * Cet adaptateur reste dans impl ; le contrat de service expose seulement start/limit.
+ * offset est positif ou nul et pageSize strictement positif ; le tri est explicite.
+ * Aucun arrondi vers une frontière de page n'est appliqué à getOffset().
+ * Pour un offset non multiple, getPageNumber() est seulement le quotient entier :
+ * il ne permet pas de reconstruire l'offset. next/previousOrFirst déplacent la
+ * fenêtre de pageSize éléments ; first/withPage repartent des frontières depuis zéro.
+ * Les dépassements arithmétiques sont signalés plutôt que produire un offset négatif.
+ */
+public final class OffsetPageable implements Pageable {
+
+    private final long offset;
+    private final int pageSize;
+    private final Sort sort;
+
+    public OffsetPageable(long offset, int pageSize, Sort sort) {
+        if (offset < 0) {
+            throw new IllegalArgumentException("Le décalage doit être positif ou nul.");
+        }
+        if (pageSize < 1) {
+            throw new IllegalArgumentException("La taille de page doit être strictement positive.");
+        }
+        this.offset = offset;
+        this.pageSize = pageSize;
+        this.sort = Objects.requireNonNull(sort, "Le tri doit être explicite.");
+    }
+
+    @Override
+    public int getPageNumber() {
+        return Math.toIntExact(offset / pageSize);
+    }
+
+    @Override
+    public int getPageSize() {
+        return pageSize;
+    }
+
+    @Override
+    public long getOffset() {
+        return offset;
+    }
+
+    @Override
+    public Sort getSort() {
+        return sort;
+    }
+
+    @Override
+    public Pageable next() {
+        return new OffsetPageable(Math.addExact(offset, pageSize), pageSize, sort);
+    }
+
+    @Override
+    public Pageable previousOrFirst() {
+        return hasPrevious()
+                ? new OffsetPageable(Math.max(0L, offset - pageSize), pageSize, sort)
+                : this;
+    }
+
+    @Override
+    public Pageable first() {
+        return new OffsetPageable(0L, pageSize, sort);
+    }
+
+    @Override
+    public Pageable withPage(int pageNumber) {
+        if (pageNumber < 0) {
+            throw new IllegalArgumentException("Le numéro de page doit être positif ou nul.");
+        }
+        return new OffsetPageable(Math.multiplyExact((long) pageNumber, pageSize), pageSize, sort);
+    }
+
+    @Override
+    public boolean hasPrevious() {
+        return offset > 0;
+    }
+}

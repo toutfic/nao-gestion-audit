@@ -1,0 +1,172 @@
+package __EXCEPTION_PACKAGE__.impl;
+
+import __EXCEPTION_PACKAGE__.ApplicationSecurityException;
+import __EXCEPTION_PACKAGE__.BusinessException;
+import __EXCEPTION_PACKAGE__.ErrorApiDto;
+import __EXCEPTION_PACKAGE__.ErrorException;
+import __EXCEPTION_PACKAGE__.ExceptionLogService;
+import __EXCEPTION_PACKAGE__.TechnicalException;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * Traduit les exceptions en contrat HTTP public sans exposer leurs diagnostics.
+ * Les traitements propres à un domaine gardent la priorité sur ce dernier recours.
+ * Spring conserve ses statuts et en-têtes protocolaires : JSON/paramètres invalides
+ * restent 400, une méthode interdite reste 405 avec Allow, etc.
+ * Le client reçoit les codes et paramètres publics et choisit sa traduction.
+ * Ce handler ne dépend ni d'un catalogue serveur ni de la locale de la requête.
+ * L'authentification et son éventuel 401 restent au mécanisme de sécurité du projet.
+ * Les exceptions Spring Security et les statuts déclarés par ResponseStatus sont
+ * délégués aux mécanismes existants en relançant l'exception originale.
+ */
+@RestControllerAdvice
+@Order(Ordered.LOWEST_PRECEDENCE)
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private final ExceptionLogService exceptionLogService;
+
+    public GlobalExceptionHandler(ExceptionLogService exceptionLogService) {
+        this.exceptionLogService = exceptionLogService;
+    }
+
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ErrorApiDto> handleBusiness(BusinessException exception) {
+        exceptionLogService.handled("Refus métier : " + exception.getCode(), exception);
+        return ResponseEntity.badRequest().body(
+                body(exception.getCode(), exception.getArguments()));
+    }
+
+    @ExceptionHandler(ApplicationSecurityException.class)
+    public ResponseEntity<ErrorApiDto> handleSecurity(ApplicationSecurityException exception) {
+        exceptionLogService.handled("Autorisation refusée : " + exception.getCode(), exception);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                body(exception.getCode(), exception.getArguments()));
+    }
+
+    @ExceptionHandler(TechnicalException.class)
+    public ResponseEntity<ErrorApiDto> handleTechnical(TechnicalException exception) {
+        return failed(exception, "error.technical");
+    }
+
+    @ExceptionHandler(ErrorException.class)
+    public ResponseEntity<ErrorApiDto> handleInvariant(ErrorException exception) {
+        return failed(exception, "error.unexpected");
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorApiDto> handleUnexpected(Exception exception) throws Exception {
+        if (isSpringSecurityFailure(exception)) {
+            // La chaîne de sécurité doit observer et journaliser son propre refus.
+            throw exception;
+        }
+        ResponseStatus declaredStatus = findResponseStatus(exception);
+        if (declaredStatus != null) {
+            String message = "Statut HTTP déclaré : " + declaredStatus.code().value();
+            if (declaredStatus.code().is5xxServerError()) {
+                exceptionLogService.failed(message, exception);
+            } else {
+                exceptionLogService.handled(message, exception);
+            }
+            // Le resolver Spring conserve le statut, la raison et ses règles de réponse.
+            throw exception;
+        }
+        return failed(exception, "error.unexpected");
+    }
+
+    /**
+     * Supprime le WARN spécifique 405 de la classe parente au profit de la politique
+     * DEBUG commune, en conservant les en-têtes calculés par Spring.
+     */
+    @Override
+    @Nullable
+    protected ResponseEntity<Object> handleHttpRequestMethodNotSupported(
+            HttpRequestMethodNotSupportedException exception, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        return handleExceptionInternal(exception, null, headers, status, request);
+    }
+
+    /**
+     * Remplace le corps technique de Spring, sans reclasser ses erreurs HTTP.
+     * Les erreurs d'entrée sont DEBUG ; les erreurs serveur sont ERROR seulement.
+     * La classe parente conserve la gestion d'une réponse déjà engagée.
+     */
+    @Override
+    @Nullable
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception exception, @Nullable Object ignoredBody, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        String code;
+        if (status.is5xxServerError()) {
+            exceptionLogService.failed("Échec HTTP du framework : " + status.value(), exception);
+            code = "error.unexpected";
+        } else {
+            exceptionLogService.handled("Requête HTTP refusée : " + status.value(), exception);
+            code = status.value() == 400 ? "error.invalid-request" : "error.request";
+        }
+        return super.handleExceptionInternal(exception, body(code, new Object[0]), headers, status, request);
+    }
+
+    /** Le message brut et la cause restent exclusivement dans les logs serveur. */
+    private ResponseEntity<ErrorApiDto> failed(Exception exception, String code) {
+        exceptionLogService.failed("Échec de la requête HTTP.", exception);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(body(code, new Object[0]));
+    }
+
+    /**
+     * Reconnaît les contrats publics sans imposer une dépendance Spring Security
+     * au module web. Seule la hiérarchie de classes est lue, sans accès privé.
+     */
+    private boolean isSpringSecurityFailure(Throwable exception) {
+        Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        Throwable current = exception;
+        while (current != null && visited.add(current)) {
+            for (Class<?> type = current.getClass(); type != null; type = type.getSuperclass()) {
+                String name = type.getName();
+                if (name.equals("org.springframework.security.core.AuthenticationException")
+                        || name.equals("org.springframework.security.access.AccessDeniedException")) {
+                    return true;
+                }
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
+    /** Suit les causes Exception comme le resolver ResponseStatus de Spring. */
+    @Nullable
+    private ResponseStatus findResponseStatus(Exception exception) {
+        Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        Throwable current = exception;
+        while (current instanceof Exception && visited.add(current)) {
+            ResponseStatus annotation = AnnotatedElementUtils.findMergedAnnotation(
+                    current.getClass(), ResponseStatus.class);
+            if (annotation != null) {
+                return annotation;
+            }
+            current = current.getCause();
+        }
+        return null;
+    }
+
+    /** Aucune traduction serveur : la locale du client ne modifie pas ce contrat. */
+    private ErrorApiDto body(String code, Object[] arguments) {
+        return new ErrorApiDto(code, arguments);
+    }
+}

@@ -1,0 +1,2 @@
+# Les sorties de validation sont régénérables et ne font pas partie des sources intégrables.
+/target/

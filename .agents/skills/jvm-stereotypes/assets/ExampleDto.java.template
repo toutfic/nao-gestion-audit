@@ -1,0 +1,21 @@
+package __MODEL_PACKAGE__;
+
+import java.io.Serial;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * Exemple d'objet de transfert Java dont le rôle est reflété par le suffixe Dto.
+ * Getter et Setter n'ajoutent pas les sémantiques equals, hashCode et toString
+ * de Data. Conserver les accesseurs manuels existants ; Lombok ne les remplace
+ * pas lorsqu'une méthode correspondante est déjà déclarée.
+ */
+@Getter
+@Setter
+public class __NAME__Dto implements Dto {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    private String label;
+}

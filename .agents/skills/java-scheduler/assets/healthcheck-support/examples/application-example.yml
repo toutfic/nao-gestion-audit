@@ -1,0 +1,26 @@
+# Exemple à fusionner dans la configuration du projet, jamais chargé automatiquement.
+# L'activation, les URL et la clé viennent de l'environnement du projet cible.
+# Aucun paramètre réel n'est livré ni fixé dans le code de support.
+devops:
+  healthcheck:
+    # Sans variable d'activation, le projet peut démarrer sans supervision distante.
+    enabled: ${HEALTHCHECK_ENABLED:false}
+    # Les valeurs vides permettent d'embarquer la configuration sans activer le module.
+    # L'activation exige ensuite des URL valides et une clé non vide.
+    base-url: ${HEALTHCHECK_BASE_URL:}
+    public-base-url: ${APPLICATION_PUBLIC_BASE_URL:}
+    api-key: ${HEALTHCHECK_API_KEY:}
+    connect-timeout: PT2S
+    read-timeout: PT5S
+    retry-delay: PT5M
+    registration-lock-at-most-for: PT10M
+    launch-role: SCHEDULER_ADMIN
+    names:
+      - SAMPLE_RECONCILIATION
+
+# Cadence, fuseau et durée de verrou sont illustratifs, à choisir selon le traitement.
+jobs:
+  sample-reconciliation:
+    cron: "0 0 2 * * *"
+    zone: UTC
+    lock-at-most-for: PT30M

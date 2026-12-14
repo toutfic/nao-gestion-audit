@@ -1,0 +1,10 @@
+package __EXCEPTION_PACKAGE__
+
+/**
+ * Signale une panne technique en conservant la cause pour le diagnostic serveur.
+ * Le message interne ne devient jamais un paramètre du contrat d'erreur HTTP.
+ */
+open class TechnicalException @JvmOverloads constructor(
+    message: String,
+    cause: Throwable? = null,
+) : RuntimeException(message, cause)

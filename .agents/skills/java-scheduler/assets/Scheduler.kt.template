@@ -1,0 +1,51 @@
+package __SCHEDULER_PACKAGE__
+
+import __HEALTHCHECK_ANNOTATION_PACKAGE__.HealthcheckScheduler
+import __HEALTHCHECK_ANNOTATION_PACKAGE__.SchedulerExecutionTrace
+import __HEALTHCHECK_VALUE_PACKAGE__.HealthcheckValue
+import __SERVICE_PACKAGE__.__SERVICE_TYPE__
+import net.javacrumbs.shedlock.core.LockAssert
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
+import org.slf4j.LoggerFactory
+import org.springframework.scheduling.annotation.Scheduled
+import org.springframework.stereotype.Component
+import org.springframework.transaction.support.TransactionSynchronizationManager
+
+/**
+ * Point d'entrée Kotlin commun au déclenchement périodique et à la relance supervisée.
+ * Le service injecté porte le métier et ses transactions ; le scheduler reste hors transaction.
+ * La classe et la méthode sont ouvertes pour que les proxys Spring conservent le verrou,
+ * y compris dans un projet qui ne configure pas le plugin kotlin-spring.
+ * Remplacer les paramètres __...__ avant d'intégrer ce modèle.
+ */
+@Component
+open class __JOB_CLASS__(
+    private val service: __SERVICE_TYPE__,
+) {
+    companion object {
+        private val logger = LoggerFactory.getLogger(__JOB_CLASS__::class.java)
+    }
+
+    /**
+     * Attend la fin réelle du travail sous verrou et conserve la corrélation des logs.
+     * La durée maximale du verrou doit couvrir le pire cas estimé avec une marge.
+     * Le finally trace aussi une fin en erreur, sans la présenter comme une réussite.
+     */
+    @HealthcheckScheduler(HealthcheckValue.__JOB_CONSTANT__)
+    @SchedulerLock(name = HealthcheckValue.__JOB_CONSTANT__, lockAtMostFor = "__LOCK_AT_MOST_FOR__")
+    @Scheduled(cron = "\${__CRON_PROPERTY__}", zone = "\${__ZONE_PROPERTY__}")
+    open fun __METHOD_NAME__(): Unit {
+        logger.info("Début du scheduler {} [executionId={}]", HealthcheckValue.__JOB_CONSTANT__, SchedulerExecutionTrace.begin())
+        try {
+            // Une méthode non transactionnelle peut malgré tout hériter de la transaction de son appelant.
+            check(!TransactionSynchronizationManager.isActualTransactionActive()) {
+                "Le scheduler doit être exécuté hors transaction"
+            }
+            // Détecte un contournement du proxy ; cette assertion n'acquiert pas le verrou.
+            LockAssert.assertLocked()
+            service.__SERVICE_METHOD__()
+        } finally {
+            logger.info("Fin du scheduler {} [executionId={}]", HealthcheckValue.__JOB_CONSTANT__, SchedulerExecutionTrace.end())
+        }
+    }
+}

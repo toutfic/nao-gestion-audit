@@ -1,0 +1,49 @@
+package __PACKAGE__.impl
+
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Sort
+
+/**
+ * Adapte un décalage d'éléments exact au contrat Pageable, sans bean Spring.
+ * Cet adaptateur reste dans impl ; le contrat de service expose seulement start/limit.
+ * offset est positif ou nul et pageSize strictement positif ; le tri est explicite.
+ * Aucun arrondi vers une frontière de page n'est appliqué à getOffset().
+ * Pour un offset non multiple, getPageNumber() est seulement le quotient entier :
+ * il ne permet pas de reconstruire l'offset. next/previousOrFirst déplacent la
+ * fenêtre de pageSize éléments ; first/withPage repartent des frontières depuis zéro.
+ * Les dépassements arithmétiques sont signalés plutôt que produire un offset négatif.
+ */
+class OffsetPageable(
+    private val offset: Long,
+    private val pageSize: Int,
+    private val sort: Sort,
+) : Pageable {
+
+    init {
+        require(offset >= 0L) { "Le décalage doit être positif ou nul." }
+        require(pageSize > 0) { "La taille de page doit être strictement positive." }
+    }
+
+    override fun getPageNumber(): Int = Math.toIntExact(offset / pageSize)
+
+    override fun getPageSize(): Int = pageSize
+
+    override fun getOffset(): Long = offset
+
+    override fun getSort(): Sort = sort
+
+    override fun next(): Pageable =
+        OffsetPageable(Math.addExact(offset, pageSize.toLong()), pageSize, sort)
+
+    override fun previousOrFirst(): Pageable =
+        if (hasPrevious()) OffsetPageable(maxOf(0L, offset - pageSize), pageSize, sort) else this
+
+    override fun first(): Pageable = OffsetPageable(0L, pageSize, sort)
+
+    override fun withPage(pageNumber: Int): Pageable {
+        require(pageNumber >= 0) { "Le numéro de page doit être positif ou nul." }
+        return OffsetPageable(Math.multiplyExact(pageNumber.toLong(), pageSize.toLong()), pageSize, sort)
+    }
+
+    override fun hasPrevious(): Boolean = offset > 0L
+}

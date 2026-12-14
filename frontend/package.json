@@ -1,0 +1,11 @@
+{
+  "name": "nao-gestion-audit",
+  "private": true,
+  "description": "Squelette de l’interface Angular de gestion des audits. Le répertoire src/app est réservé aux futurs composants.",
+  "dependencies": {
+    "@angular/core": "22.3.3"
+  },
+  "devDependencies": {
+    "@angular/cli": "22.3.1"
+  }
+}

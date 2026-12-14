@@ -1,0 +1,23 @@
+package __PACKAGE__;
+
+import __MARKER_PACKAGE__.Resource;
+import java.io.Serial;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * Représente le concept Foo, supposé doté d'un cycle de vie métier propre dans
+ * cet exemple d'API documentée. Cette qualification précède le choix d'un id.
+ * L'identifiant reste absent avant création ; le service valide le libellé.
+ * Lombok fournit uniquement les accesseurs, sans les comportements de Data.
+ */
+@Getter
+@Setter
+public class FooApiResource implements Resource<Long> {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    private Long id;
+    private String label;
+}

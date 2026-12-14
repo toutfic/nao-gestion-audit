@@ -1,0 +1,24 @@
+package __PUBLISHER_PACKAGE__;
+
+import __EVENT_PACKAGE__.FooEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+
+/**
+ * Illustre la publication du contrat dédié FooEvent depuis une capacité du domaine.
+ * Réutiliser le service métier existant si ce producteur ne justifie pas un type séparé.
+ * FooListener reçoit le contrat ; son détail n'est pas une dépendance de ce service.
+ */
+@Service
+public class FooEventPublisherService {
+
+    private final ApplicationEventPublisher publisher;
+
+    public FooEventPublisherService(ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
+    }
+
+    public void publish(long fooId) {
+        publisher.publishEvent(new FooEvent(fooId));
+    }
+}

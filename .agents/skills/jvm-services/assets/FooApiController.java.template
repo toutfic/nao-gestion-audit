@@ -1,0 +1,70 @@
+package __PACKAGE__;
+
+import java.net.URI;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+/**
+ * Relie le contrat HTTP documenté au cas d'usage porté par FooService.
+ * Spring désérialise les entrées typées ; les règles métier, les conversions
+ * et les transactions appartiennent au service, hors de ce contrôleur.
+ * Les routes sont versionnées et en minuscules ; un segment composé suit kebab-case.
+ * Le contrat conserve create/read/list/update/delete : création 201 avec Location,
+ * suppression 204, lectures et mise à jour 200.
+ */
+@RestController
+@RequestMapping("/api/v1/private/foos")
+public class FooApiController {
+
+    private final FooService fooService;
+
+    public FooApiController(FooService fooService) {
+        this.fooService = fooService;
+    }
+
+    @PostMapping
+    public ResponseEntity<FooApiResource> create(@RequestBody FooApiResource resource) {
+        FooApiResource created = fooService.create(resource);
+        // La traduction HTTP utilise l'identité attribuée, sans reprendre la requête métier.
+        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
+                .path("/{id}")
+                .buildAndExpand(created.getId())
+                .toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @GetMapping
+    public DynamicListDto<FooApiResource> list(
+            @RequestParam(name = "start", defaultValue = "0") int start,
+            @RequestParam(name = "limit", defaultValue = "50") int limit) {
+        return fooService.list(start, limit);
+    }
+
+    @GetMapping("/{id}")
+    public FooApiResource read(@PathVariable("id") Long id) {
+        return fooService.read(id);
+    }
+
+    @PutMapping("/{id}")
+    public FooApiResource update(@PathVariable("id") Long id,
+                                 @RequestBody FooApiResource resource) {
+        return fooService.update(id, resource);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable("id") Long id) {
+        fooService.delete(id);
+    }
+}

@@ -1,0 +1,14 @@
+package __MODEL_PACKAGE__
+
+/**
+ * Identité transférable d'un concept reconnu comme ressource dans le modèle métier.
+ * Son cycle de vie propre dans le SI précède l'application de ce marqueur ;
+ * un identifiant technique ne suffit pas à qualifier une composante de ressource.
+ * La propriété mutable fournit les accesseurs JVM du contrat natif Kotlin.
+ * Ce modèle est une alternative à l'interface Java, pas une seconde déclaration
+ * à compiler sous le même nom de classe JVM.
+ */
+interface Resource<T> : Dto {
+    /** Le type T porte la nullabilité adaptée au cycle de vie de la ressource. */
+    var id: T
+}

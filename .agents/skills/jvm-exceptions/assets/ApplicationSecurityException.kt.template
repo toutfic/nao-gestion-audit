@@ -1,0 +1,19 @@
+package __EXCEPTION_PACKAGE__
+
+/**
+ * Signale un refus d'autorisation applicatif, traduit par défaut en HTTP 403.
+ * Le code et ses arguments restent indépendants de la langue et du transport.
+ * L'authentification 401 conserve le mécanisme de sécurité déjà intégré au projet.
+ * Le tableau est copié à l'entrée et à la sortie ; ses objets ne sont pas clonés.
+ */
+open class ApplicationSecurityException @JvmOverloads constructor(
+    val code: String,
+    arguments: Array<out Any?> = emptyArray(),
+    cause: Throwable? = null,
+) : RuntimeException(code, cause) {
+
+    private val storedArguments = arguments.copyOf()
+
+    val arguments: Array<out Any?>
+        get() = storedArguments.copyOf()
+}

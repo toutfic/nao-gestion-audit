@@ -1,0 +1,24 @@
+package __PACKAGE__
+
+import java.io.IOException
+import java.io.OutputStream
+
+/**
+ * Distingue l'acquisition propriétaire de l'emprunt d'un flux.
+ * La délégation ne transfère pas la responsabilité de fermeture et le helper
+ * ne transforme pas un échec I/O en succès ni en transaction applicative.
+ */
+class StreamWriterHelper {
+
+    /** Ferme le flux possédé même sur erreur, en conservant les suppressed éventuelles. */
+    @Throws(IOException::class)
+    fun write(opener: StreamOpener, content: ByteArray) {
+        opener.open().use { owned -> writeTo(owned, content) }
+    }
+
+    /** Emprunte le flux ; la fermeture et le flush final restent au propriétaire. */
+    @Throws(IOException::class)
+    fun writeTo(borrowed: OutputStream, content: ByteArray) {
+        borrowed.write(content)
+    }
+}

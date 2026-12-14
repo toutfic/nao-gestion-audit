@@ -1,0 +1,12 @@
+package __EXCEPTION_PACKAGE__
+
+/**
+ * Signale une branche supposée impossible ou un invariant de programmation rompu.
+ * Cette exception reste une RuntimeException, distincte des Error de la JVM ;
+ * elle n'arrête jamais automatiquement l'instance applicative.
+ * Son diagnostic interne n'est pas exposé dans la réponse HTTP.
+ */
+open class ErrorException @JvmOverloads constructor(
+    message: String,
+    cause: Throwable? = null,
+) : RuntimeException(message, cause)

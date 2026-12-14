@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+    <changeSet id="single-v1.0-create-contact-status" author="devopsteam" runInTransaction="true">
+        <comment>Crée la référence et sa clé dans une même modification cohérente, avant les tables dépendantes.</comment>
+        <createTable tableName="contact_status">
+            <column name="id" type="BIGINT">
+                <constraints primaryKey="true" primaryKeyName="pk_contact_status" nullable="false"/>
+            </column>
+            <column name="code" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="contact_status"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

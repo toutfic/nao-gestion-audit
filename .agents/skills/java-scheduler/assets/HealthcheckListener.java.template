@@ -1,0 +1,38 @@
+package __LISTENER_PACKAGE__;
+
+import __HEALTHCHECK_EVENT_PACKAGE__.HealthcheckEvent;
+import __HEALTHCHECK_VALUE_PACKAGE__.HealthcheckValue;
+import __SCHEDULER_PACKAGE__.__JOB_CLASS__;
+import java.util.Objects;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+/**
+ * Route uniquement l'événement de ce job vers la méthode annotée @Scheduled.
+ * L'injection conserve le proxy Spring, donc le verrou et les pings de supervision.
+ * Le listener reste hors transaction afin de ne pas en faire hériter le scheduler.
+ * L'appel au scheduler reste synchrone pour conserver le verrou jusqu'à sa fin réelle.
+ * Modèle à adapter : remplacer les paramètres __...__ avant toute compilation.
+ */
+@Component
+public class __LISTENER_CLASS__ {
+
+    private final __JOB_CLASS__ scheduler;
+
+    public __LISTENER_CLASS__(__JOB_CLASS__ scheduler) {
+        this.scheduler = scheduler;
+    }
+
+    /**
+     * Évite de relancer un autre job lorsqu'un événement partagé est publié.
+     * Appeler exactement la méthode portant @Scheduled, @SchedulerLock et
+     * @HealthcheckScheduler, sans chemin alternatif vers le service métier.
+     * Si son verrou est encore détenu, ShedLock ignore cette tentative de relance.
+     */
+    @EventListener
+    public void onHealthcheckEvent(HealthcheckEvent event) {
+        if (Objects.equals(event.getEventName(), HealthcheckValue.__JOB_CONSTANT__)) {
+            scheduler.__METHOD_NAME__();
+        }
+    }
+}

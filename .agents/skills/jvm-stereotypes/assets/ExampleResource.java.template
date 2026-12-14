@@ -1,0 +1,24 @@
+package __MODEL_PACKAGE__;
+
+import java.io.Serial;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * Exemple de représentation identifiable ; Resource prend priorité sur Dto
+ * dans le nom, puisque le contrat de transfert est déjà hérité du marqueur.
+ * Employer ce modèle après avoir reconnu un cycle de vie métier propre dans
+ * le SI, et non parce qu'une composante possède déjà une clé de persistance.
+ * Remplacer __ID_TYPE__ par un type de référence, par exemple Long ou
+ * java.util.UUID. Les accesseurs générés satisfont le contrat Resource.
+ */
+@Getter
+@Setter
+public class __NAME__Resource implements Resource<__ID_TYPE__> {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    private __ID_TYPE__ id;
+    private String label;
+}

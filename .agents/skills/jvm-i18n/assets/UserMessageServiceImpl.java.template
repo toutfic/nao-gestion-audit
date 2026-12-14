@@ -1,0 +1,36 @@
+package __I18N_PACKAGE__.impl;
+
+import __I18N_PACKAGE__.UserMessageService;
+import java.util.Locale;
+import java.util.Objects;
+import org.springframework.context.MessageSource;
+import org.springframework.stereotype.Service;
+
+/**
+ * Traduit uniquement les contenus serveur qui ne seront pas rendus par un client.
+ * Le MessageSource injecté doit désactiver fallback-to-system-locale et charger
+ * le catalogue de base anglais. Cette précondition empêche un repli implicite
+ * vers la langue de la JVM ; un code absent produit le texte générique anglais.
+ * Les paramètres peuvent être des dates ou valeurs contrôlées adaptées au moteur
+ * de rendu serveur : la liste blanche du contrat HTTP ne s'applique pas ici.
+ */
+@Service
+public class UserMessageServiceImpl implements UserMessageService {
+
+    private final MessageSource messageSource;
+
+    public UserMessageServiceImpl(MessageSource messageSource) {
+        this.messageSource = messageSource;
+    }
+
+    @Override
+    public String resolve(String code, Object[] arguments, Locale recipientLocale) {
+        Objects.requireNonNull(code, "Le code du contenu est obligatoire.");
+        Objects.requireNonNull(arguments, "Les paramètres du contenu sont obligatoires.");
+        Objects.requireNonNull(recipientLocale, "La langue du destinataire est obligatoire.");
+        // Ce repli est explicite, même quand le code manque dans tous les catalogues.
+        String fallback = messageSource.getMessage(
+                "user-message.unavailable", null, "Content unavailable.", Locale.ENGLISH);
+        return messageSource.getMessage(code, arguments.clone(), fallback, recipientLocale);
+    }
+}

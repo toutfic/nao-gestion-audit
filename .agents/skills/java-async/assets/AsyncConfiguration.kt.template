@@ -1,0 +1,43 @@
+package __CONFIGURATION_PACKAGE__
+
+import java.util.concurrent.ThreadPoolExecutor
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.scheduling.annotation.EnableAsync
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
+
+/**
+ * Définit l'exécuteur Spring des méthodes Async Kotlin sans qualificatif.
+ * Le nom taskExecutor permet sa sélection parmi plusieurs exécuteurs ; vérifier
+ * le routage d'un éventuel AsyncConfigurer existant et fusionner la configuration.
+ * Les capacités illustratives restent à régler par le développeur.
+ * proxyBeanMethods=false permet de conserver cette configuration Kotlin finale.
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableAsync
+class AsyncConfiguration {
+    /**
+     * Borne les threads et la file ; une saturation est signalée au producteur.
+     * Spring gère l'initialisation et la fermeture de ce bean, sans appel manuel.
+     * Le dollar échappé conserve les expressions Spring dans les chaînes Kotlin.
+     */
+    @Bean(name = ["taskExecutor"])
+    fun taskExecutor(
+        @Value("\${devops.async.core-pool-size:2}") corePoolSize: Int,
+        @Value("\${devops.async.max-pool-size:4}") maxPoolSize: Int,
+        @Value("\${devops.async.queue-capacity:100}") queueCapacity: Int,
+    ): ThreadPoolTaskExecutor {
+        require(corePoolSize >= 1 && maxPoolSize >= corePoolSize && queueCapacity >= 0) {
+            "La capacité de l'exécuteur asynchrone est incohérente"
+        }
+        return ThreadPoolTaskExecutor().apply {
+            setCorePoolSize(corePoolSize)
+            setMaxPoolSize(maxPoolSize)
+            setQueueCapacity(queueCapacity)
+            setThreadNamePrefix("async-")
+            // Le refus explicite conserve le plafond sans exécuter le métier sur l'appelant.
+            setRejectedExecutionHandler(ThreadPoolExecutor.AbortPolicy())
+        }
+    }
+}

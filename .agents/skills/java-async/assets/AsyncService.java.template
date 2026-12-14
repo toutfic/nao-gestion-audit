@@ -1,0 +1,43 @@
+package __ASYNC_SERVICE_PACKAGE__;
+
+import __BUSINESS_SERVICE_PACKAGE__.__BUSINESS_SERVICE_TYPE__;
+import __EXCEPTION_PACKAGE__.BackgroundExecutionService;
+import __REQUEST_PACKAGE__.__REQUEST_TYPE__;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+/**
+ * Point d'entrée asynchrone séparé du service qui porte le traitement métier.
+ * Appeler ce bean injecté depuis un autre bean pour traverser le proxy Spring :
+ * un appel par this ou sur une instance créée avec new resterait synchrone.
+ * Remplacer les paramètres __...__ avant d'intégrer ce modèle au projet.
+ */
+@Service
+public class __ASYNC_SERVICE_TYPE__ {
+
+    private final __BUSINESS_SERVICE_TYPE__ service;
+    private final BackgroundExecutionService backgroundExecutionService;
+
+    public __ASYNC_SERVICE_TYPE__(__BUSINESS_SERVICE_TYPE__ service,
+                                 BackgroundExecutionService backgroundExecutionService) {
+        this.service = service;
+        this.backgroundExecutionService = backgroundExecutionService;
+    }
+
+    /**
+     * Rend disponible le résultat métier dans le Future retourné au demandeur.
+     * La méthode reste publique et non finale afin de pouvoir être interceptée.
+     * Une exception métier n'est pas convertie arbitrairement en false : elle est
+     * propagée au consommateur du Future via ExecutionException lors de get().
+     * La frontière centrale journalise l'échec sur ce même thread de travail,
+     * avant que le proxy le conserve dans le Future ; aucune panne n'est silencieuse.
+     */
+    @Async
+    public Future<Boolean> on__ACTION__(__REQUEST_TYPE__ request) {
+        boolean result = backgroundExecutionService.execute(
+                "__TASK_OPERATION__", () -> service.__BUSINESS_METHOD__(request));
+        return CompletableFuture.completedFuture(result);
+    }
+}

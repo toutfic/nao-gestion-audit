@@ -1,0 +1,16 @@
+package __PACKAGE__.impl;
+
+import __PACKAGE__.FooEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Fournit les écritures JPA aux seuls détails internes du domaine dans impl.
+ * Les consommateurs extérieurs demandent une écriture au contrat public FooService.
+ * JpaRepository reste autorisé ici, sans étendre FooReadRepository : les beans
+ * de lecture et d'écriture conservent des types d'injection distincts.
+ * Le service lit par son repository public de lecture et écrit par celui-ci.
+ */
+@Repository
+public interface FooWriteRepository extends JpaRepository<FooEntity, Long> {
+}

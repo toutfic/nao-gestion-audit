@@ -1,0 +1,14 @@
+package __PACKAGE__;
+
+import java.io.IOException;
+import java.io.OutputStream;
+
+/**
+ * Ouvre un nouveau flux et en cède la propriété au consommateur de ce contrat.
+ * Ne pas retourner un flux déjà emprunté au framework ou encore possédé ailleurs.
+ * StreamWriterHelper.write consomme cette cession ; son writeTo reste un simple emprunteur.
+ */
+@FunctionalInterface
+public interface StreamOpener {
+    OutputStream open() throws IOException;
+}

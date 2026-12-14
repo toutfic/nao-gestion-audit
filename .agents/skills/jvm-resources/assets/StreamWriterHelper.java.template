@@ -1,0 +1,27 @@
+package __PACKAGE__;
+
+import java.io.IOException;
+import java.io.OutputStream;
+
+/**
+ * Illustre la différence entre acquisition propriétaire et emprunt d'un flux.
+ * La délégation à une autre méthode ne transfère pas la responsabilité de fermeture.
+ * Les erreurs I/O restent observables ; ce helper ne définit pas de transaction.
+ */
+public class StreamWriterHelper {
+
+    /**
+     * Acquiert puis ferme le flux cédé par opener, même si writeTo échoue.
+     * try-with-resources conserve l'erreur principale et les suppressed de fermeture.
+     */
+    public void write(StreamOpener opener, byte[] content) throws IOException {
+        try (OutputStream owned = opener.open()) {
+            writeTo(owned, content);
+        }
+    }
+
+    /** Emprunte le flux ; son propriétaire conserve la fermeture et le flush final. */
+    public void writeTo(OutputStream borrowed, byte[] content) throws IOException {
+        borrowed.write(content);
+    }
+}

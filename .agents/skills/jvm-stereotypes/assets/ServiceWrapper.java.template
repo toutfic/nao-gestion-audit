@@ -1,0 +1,42 @@
+package __WRAPPER_PACKAGE__;
+
+import __INVOCATION_HANDLER_PACKAGE__.__INVOCATION_HANDLER_TYPE__;
+import java.lang.reflect.Proxy;
+import java.util.Objects;
+import org.springframework.cache.CacheManager;
+import org.springframework.stereotype.Component;
+
+/**
+ * Enveloppe un objet existant dans un proxy conservant son interface contractuelle.
+ * Le rôle Wrapper décrit cette responsabilité, même si le bean est un Component.
+ * Le handler du projet définit le comportement ajouté, par exemple le cache,
+ * puis délègue au target. Adapter son constructeur (Object, CacheManager) si
+ * nécessaire ; le modèle ne fournit pas une implémentation de cache métier.
+ */
+@Component
+public class __NAME__Wrapper {
+
+    private final CacheManager cacheManager;
+
+    public __NAME__Wrapper(CacheManager cacheManager) {
+        this.cacheManager = Objects.requireNonNull(cacheManager, "Le gestionnaire de cache est requis");
+    }
+
+    /**
+     * Expose le proxy sous le type demandé et refuse un contrat incompatible.
+     * Le classloader de l'interface doit voir le contrat du proxy ; le cast contrôlé
+     * évite de reporter une incompatibilité de type sur l'appelant.
+     */
+    public <T> T wrap(T target, Class<T> wrapperInterface) {
+        Objects.requireNonNull(target, "La cible à envelopper est requise");
+        Objects.requireNonNull(wrapperInterface, "L'interface du wrapper est requise");
+        if (!wrapperInterface.isInterface() || !wrapperInterface.isInstance(target)) {
+            throw new IllegalArgumentException("Le wrapper exige une interface implémentée par la cible");
+        }
+        Object proxy = Proxy.newProxyInstance(
+                wrapperInterface.getClassLoader(),
+                new Class<?>[] {wrapperInterface},
+                new __INVOCATION_HANDLER_TYPE__(target, cacheManager));
+        return wrapperInterface.cast(proxy);
+    }
+}

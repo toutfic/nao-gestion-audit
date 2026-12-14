@@ -1,0 +1,38 @@
+package __ASYNC_SERVICE_PACKAGE__
+
+import __BUSINESS_SERVICE_PACKAGE__.__BUSINESS_SERVICE_TYPE__
+import __EXCEPTION_PACKAGE__.BackgroundExecutionService
+import __REQUEST_PACKAGE__.__REQUEST_TYPE__
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Callable
+import java.util.concurrent.Future
+import org.springframework.scheduling.annotation.Async
+import org.springframework.stereotype.Service
+
+/**
+ * Point d'entrée asynchrone Kotlin séparé du traitement métier injecté.
+ * L'appel passe par le bean Spring depuis un autre composant ; un auto-appel
+ * ou une instance créée directement contournerait le proxy et resterait synchrone.
+ * La classe et la méthode sont ouvertes sans dépendre d'un plugin de compilation.
+ * Remplacer les paramètres __...__ avant d'intégrer ce modèle.
+ */
+@Service
+open class __ASYNC_SERVICE_TYPE__(
+    private val service: __BUSINESS_SERVICE_TYPE__,
+    private val backgroundExecutionService: BackgroundExecutionService,
+) {
+    /**
+     * Expose le résultat métier dans un Future sans changer le contrat pour Kotlin.
+     * Une exception n'est pas transformée arbitrairement en false : elle reste
+     * observable via ExecutionException lors de get() sur le Future.
+     * La frontière centrale journalise l'échec sur ce même thread de travail,
+     * avant que le proxy le conserve dans le Future ; aucune panne n'est silencieuse.
+     */
+    @Async
+    open fun on__ACTION__(request: __REQUEST_TYPE__): Future<Boolean> {
+        val result: Boolean = backgroundExecutionService.execute(
+            "__TASK_OPERATION__", Callable { service.__BUSINESS_METHOD__(request) },
+        )
+        return CompletableFuture.completedFuture(result)
+    }
+}

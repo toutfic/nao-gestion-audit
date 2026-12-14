@@ -1,0 +1,27 @@
+package __SERVICE_PACKAGE__;
+
+import __REPOSITORY_PACKAGE__.__REPOSITORY_TYPE__;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Porte l'unité de travail transactionnelle appelée par le scheduler hors transaction.
+ * L'injection d'un bean distinct fait traverser le proxy transactionnel Spring.
+ * Ce modèle n'est utile que si le traitement demande une transaction : adapter
+ * sa portée, le transaction manager et les règles de rollback au métier réel.
+ */
+@Service
+public class __SERVICE_TYPE__ {
+
+    private final __REPOSITORY_TYPE__ repository;
+
+    public __SERVICE_TYPE__(__REPOSITORY_TYPE__ repository) {
+        this.repository = repository;
+    }
+
+    /** La transaction couvre le travail métier, sans englober le cycle du scheduler. */
+    @Transactional
+    public void __SERVICE_METHOD__() {
+        repository.__REPOSITORY_METHOD__();
+    }
+}

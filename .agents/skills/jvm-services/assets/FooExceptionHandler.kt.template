@@ -1,0 +1,34 @@
+package __PACKAGE__.impl
+
+import __PACKAGE__.FooApiController
+import __PACKAGE__.FooNotFoundException
+import __EXCEPTION_PACKAGE__.ErrorApiDto
+import __EXCEPTION_PACKAGE__.ExceptionLogService
+import org.springframework.core.Ordered
+import org.springframework.core.annotation.Order
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
+
+/**
+ * Spécialise uniquement le statut 404 de l'absence d'un Foo pour ce contrôleur.
+ * La priorité laisse ce cas précis passer avant le handler commun BusinessException ;
+ * les autres erreurs, dont FooValidationException, restent traitées globalement.
+ * La frontière transmet code et paramètres publics au client et journalise une fois.
+ * Le client traduit ; aucun MessageSource ou message humain ne compose ce contrat.
+ * Sa découverte par Spring évite toute dépendance du contrôleur public vers impl.
+ */
+@RestControllerAdvice(assignableTypes = [FooApiController::class])
+@Order(Ordered.HIGHEST_PRECEDENCE)
+class FooExceptionHandler(
+    private val exceptionLogService: ExceptionLogService,
+) {
+
+    @ExceptionHandler(FooNotFoundException::class)
+    fun handleNotFound(exception: FooNotFoundException): ResponseEntity<ErrorApiDto> {
+        exceptionLogService.handled("Ressource Foo absente [code=${exception.code}]", exception)
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(ErrorApiDto(code = exception.code, arguments = exception.arguments))
+    }
+}

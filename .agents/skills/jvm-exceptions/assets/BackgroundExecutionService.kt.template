@@ -1,0 +1,14 @@
+package __EXCEPTION_PACKAGE__
+
+import java.util.concurrent.Callable
+
+/**
+ * Observe un traitement de fond avant qu'un proxy Async ne conserve son échec
+ * dans un Future. execute reste synchrone sur le thread courant et ne crée
+ * aucune tâche ni aucun thread ; l'appelant choisit sa frontière asynchrone.
+ */
+interface BackgroundExecutionService {
+
+    /** Journalise puis propage l'échec sans le convertir en résultat de succès. */
+    fun <T> execute(operation: String, task: Callable<T>): T
+}

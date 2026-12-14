@@ -1,0 +1,97 @@
+package __PACKAGE__.impl
+
+import __PACKAGE__.DynamicListDto
+import __PACKAGE__.FooApiResource
+import __PACKAGE__.FooEntity
+import __PACKAGE__.FooNotFoundException
+import __PACKAGE__.FooReadRepository
+import __PACKAGE__.FooService
+import __PACKAGE__.FooValidationException
+import org.springframework.data.domain.Sort
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+/**
+ * Porte les règles du cas d'usage et les unités de travail de cet exemple CRUD.
+ * L'identifiant est généré à la création ; pour la mise à jour, celui de l'URL
+ * fait autorité et un identifiant fourni dans le corps doit lui correspondre.
+ * Le libellé obligatoire est une règle illustrative à adapter au domaine réel.
+ * La classe et ses opérations sont ouvertes pour le proxy transactionnel Spring.
+ * Le service est exposé via FooService ; aucun consommateur extérieur à impl
+ * ne référence cette classe. Les lectures passent par le contrat public de lecture,
+ * les écritures par le repository interne, dans la même transaction du service.
+ */
+@Service
+open class FooServiceImpl(
+    private val fooReadRepository: FooReadRepository,
+    private val fooWriteRepository: FooWriteRepository,
+) : FooService {
+
+    // Le convertisseur sans dépendance ne participe pas au conteneur Spring.
+    private val fooConverter = FooConverter()
+
+    @Transactional
+    open override fun create(resource: FooApiResource): FooApiResource {
+        validateLabel(resource)
+        if (resource.id != null) {
+            throw FooValidationException("foo.id.generated")
+        }
+        val entity = fooConverter.toEntity(resource)
+        val savedEntity = fooWriteRepository.save(entity)
+        return fooConverter.toResource(savedEntity)
+    }
+
+    @Transactional(readOnly = true)
+    open override fun read(id: Long): FooApiResource =
+        fooConverter.toResource(requireExisting(id))
+
+    /**
+     * Borne la charge de cet exemple avant l'accès aux données : limites à adapter
+     * au projet. Le tri unique par id stabilise l'ordre des pages ; start reste
+     * un décalage exact, même lorsqu'il n'est pas un multiple de limit.
+     * Cette liste sans filtre rapporte le total de tous les Foo ; un futur filtre
+     * devra être appliqué identiquement au contenu et au comptage.
+     */
+    @Transactional(readOnly = true)
+    open override fun list(start: Int, limit: Int): DynamicListDto<FooApiResource> {
+        if (start < 0 || limit !in 1..200) {
+            throw FooValidationException("foo.pagination.invalid")
+        }
+        val page = fooReadRepository.findAll(
+            OffsetPageable(start.toLong(), limit, Sort.by(Sort.Direction.ASC, "id")),
+        )
+        return DynamicListDto(
+            data = page.content.map(fooConverter::toResource).toMutableList(),
+            count = page.totalElements,
+        )
+    }
+
+    @Transactional
+    open override fun update(id: Long, resource: FooApiResource): FooApiResource {
+        validateLabel(resource)
+        if (resource.id != null && resource.id != id) {
+            throw FooValidationException("foo.id.mismatch")
+        }
+        // Modifier l'entité chargée préserve son identité et les champs non exposés.
+        val entity = requireExisting(id)
+        fooConverter.copyToEntity(resource, entity)
+        val savedEntity = fooWriteRepository.save(entity)
+        return fooConverter.toResource(savedEntity)
+    }
+
+    @Transactional
+    open override fun delete(id: Long) {
+        fooWriteRepository.delete(requireExisting(id))
+    }
+
+    /** Centralise l'absence métier sans dépendre d'un statut HTTP. */
+    private fun requireExisting(id: Long): FooEntity =
+        fooReadRepository.findById(id).orElseThrow { FooNotFoundException(id) }
+
+    /** La validation reste métier ; le convertisseur copie sans normaliser. */
+    private fun validateLabel(resource: FooApiResource) {
+        if (resource.label.isNullOrBlank()) {
+            throw FooValidationException("foo.label.required")
+        }
+    }
+}

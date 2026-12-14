@@ -1,0 +1,11 @@
+package __MODEL_PACKAGE__;
+
+import java.io.Serializable;
+
+/**
+ * Marque uniquement un objet de transfert de données, sans comportement métier.
+ * Le contrat Serializable ne dispense pas de rendre sérialisables les valeurs
+ * transportées si la sérialisation Java native est effectivement utilisée.
+ */
+public interface Dto extends Serializable {
+}

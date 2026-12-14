@@ -1,0 +1,10 @@
+package __MODEL_PACKAGE__
+
+import java.io.Serializable
+
+/**
+ * Marque un objet de transfert Kotlin sans imposer de comportement métier.
+ * Les valeurs transportées doivent aussi être sérialisables lorsque le projet
+ * utilise effectivement la sérialisation Java native.
+ */
+interface Dto : Serializable

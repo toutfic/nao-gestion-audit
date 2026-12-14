@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+    <changeSet id="generic-v1.0-create-region" author="devopsteam" runInTransaction="true">
+        <comment>Crée la table, ses colonnes, sa clé primaire et son lien à la référence dans le même changeset.</comment>
+        <createTable tableName="region" schemaName="${genericSchema}">
+            <column name="id" type="BIGINT">
+                <constraints primaryKey="true" primaryKeyName="pk_region" nullable="false"/>
+            </column>
+            <column name="country_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint constraintName="fk_region_country"
+                                 baseTableName="region" baseTableSchemaName="${genericSchema}"
+                                 baseColumnNames="country_id"
+                                 referencedTableName="country" referencedTableSchemaName="${genericSchema}"
+                                 referencedColumnNames="id"/>
+        <rollback>
+            <!-- Le lien est retiré avant la table ; le changeset de référence reste indépendant. -->
+            <dropForeignKeyConstraint baseTableName="region" baseTableSchemaName="${genericSchema}"
+                                      constraintName="fk_region_country"/>
+            <dropTable tableName="region" schemaName="${genericSchema}"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

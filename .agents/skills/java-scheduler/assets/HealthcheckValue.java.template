@@ -1,0 +1,15 @@
+package __HEALTHCHECK_VALUE_PACKAGE__;
+
+/**
+ * Identifiants stables partagés par les verrous, la supervision et les listeners.
+ * Conserver une même valeur lors des déploiements successifs pour coordonner les instances.
+ * Modèle à adapter : le catalogue configuré doit contenir exactement cette valeur.
+ */
+public final class HealthcheckValue {
+
+    private HealthcheckValue() {
+        // Cette classe ne porte qu'un vocabulaire commun, sans état métier.
+    }
+
+    public static final String __JOB_CONSTANT__ = "__STABLE_JOB_NAME__";
+}

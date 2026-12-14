@@ -1,0 +1,6 @@
+# À fusionner dans le projet : une langue non présente utilise le catalogue
+# messages.properties, sans dépendre de la langue du serveur qui héberge l'API.
+# La locale demandée par le client reste traitée par la configuration HTTP.
+spring:
+  messages:
+    fallback-to-system-locale: false

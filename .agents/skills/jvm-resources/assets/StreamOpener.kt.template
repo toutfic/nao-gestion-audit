@@ -1,0 +1,14 @@
+package __PACKAGE__
+
+import java.io.IOException
+import java.io.OutputStream
+
+/**
+ * Ouvre un nouveau flux et en cède la propriété au consommateur du contrat.
+ * Un flux encore possédé par le framework ou un autre appelant n'est pas admissible.
+ * StreamWriterHelper.write consomme cette cession ; writeTo ne possède pas son flux.
+ */
+fun interface StreamOpener {
+    @Throws(IOException::class)
+    fun open(): OutputStream
+}

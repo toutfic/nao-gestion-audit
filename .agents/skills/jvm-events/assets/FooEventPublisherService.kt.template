@@ -1,0 +1,17 @@
+package __PUBLISHER_PACKAGE__
+
+import __EVENT_PACKAGE__.FooEvent
+import org.springframework.context.ApplicationEventPublisher
+import org.springframework.stereotype.Service
+
+/**
+ * Illustre la publication de FooEvent sans dépendre du détail du listener.
+ * Réutiliser le service du domaine plutôt qu'ajouter cette classe sans besoin.
+ * Le moment de traitement dépend de la configuration Spring du projet.
+ */
+@Service
+class FooEventPublisherService(private val publisher: ApplicationEventPublisher) {
+    fun publish(fooId: Long) {
+        publisher.publishEvent(FooEvent(fooId))
+    }
+}

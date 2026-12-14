@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+    <changeSet id="single-v1.1-add-contact-external-reference" author="devopsteam" runInTransaction="true">
+        <comment>Ajoute une référence facultative sans rendre invalides les lignes déjà présentes ; le retour retire cette colonne.</comment>
+        <addColumn tableName="contact">
+            <column name="external_reference" type="VARCHAR(64)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="contact" columnName="external_reference"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

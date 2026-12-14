@@ -1,0 +1,31 @@
+package __LISTENER_PACKAGE__
+
+import __HEALTHCHECK_EVENT_PACKAGE__.HealthcheckEvent
+import __HEALTHCHECK_VALUE_PACKAGE__.HealthcheckValue
+import __SCHEDULER_PACKAGE__.__JOB_CLASS__
+import org.springframework.context.event.EventListener
+import org.springframework.stereotype.Component
+
+/**
+ * Route l'événement du job vers la méthode annotée Scheduled du bean injecté.
+ * Le listener reste hors transaction et son appel synchrone conserve le verrou
+ * jusqu'à la fin réelle du traitement. Le proxy ne doit jamais être remplacé
+ * par une instance construite manuellement ni par un accès direct au service métier.
+ * Remplacer les paramètres __...__ avant d'intégrer ce modèle.
+ */
+@Component
+class __LISTENER_CLASS__(
+    private val scheduler: __JOB_CLASS__,
+) {
+    /**
+     * Sélectionne le nom attendu et repasse par les trois annotations du scheduler.
+     * Si son verrou est encore détenu, ShedLock ignore cette tentative de relance.
+     * La propriété eventName utilise l'interopérabilité du getter Java fourni.
+     */
+    @EventListener
+    fun onHealthcheckEvent(event: HealthcheckEvent) {
+        if (event.eventName == HealthcheckValue.__JOB_CONSTANT__) {
+            scheduler.__METHOD_NAME__()
+        }
+    }
+}

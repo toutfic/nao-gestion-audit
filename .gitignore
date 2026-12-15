@@ -1,0 +1,9 @@
+# Le lanceur génère ces fichiers avec des secrets propres à l’installation.
+/codespace/.local/
+/codespace/training/.local/
+node_modules/
+.angular/
+dist/
+target/
+.DS_Store
+__pycache__/

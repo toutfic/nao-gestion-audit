@@ -1,0 +1,69 @@
+<section aria-labelledby="dashboard-title">
+  <header class="page-heading">
+    <div><h1 id="dashboard-title">{{ t.dashboard }}</h1><p>{{ t.dashboardHint }}</p></div>
+    <div class="dashboard-actions">
+      <button class="button secondary" type="button" (click)="refresh()" [disabled]="busy()">{{ t.refresh }}</button>
+      @if (canReceive()) {
+        <button class="button primary" type="button" (click)="create.emit()">{{ t.newStatement }}</button>
+      }
+    </div>
+  </header>
+  @if (busy()) {
+    <p class="empty" role="status">{{ t.loading }}</p>
+  } @else if (failed()) {
+    <div class="empty"><p>{{ t.loadingError }}</p><button class="button secondary" (click)="refresh()">{{ t.retry }}</button></div>
+  } @else if (snapshot(); as report) {
+    <div class="metrics">
+      <a class="metric" href="#/assignments?status=RECEIVED"><span>{{ t.pendingAllocation }}</span><strong>{{ report.stages['RECEIVED'] ?? 0 }}</strong><i aria-hidden="true">↗</i></a>
+      <a class="metric" href="#/assignments?status=AWAITING_APPROVAL"><span>{{ t.pendingApproval }}</span><strong>{{ report.stages['AWAITING_APPROVAL'] ?? 0 }}</strong><i aria-hidden="true">↗</i></a>
+      <button class="metric" type="button" aria-controls="dashboard-queue" [attr.aria-pressed]="queue() === 'open-requests'" (click)="select('open-requests')">
+        <span>{{ t.openRequests }}</span><strong>{{ report.openRequests.count }}</strong><i aria-hidden="true">↓</i>
+      </button>
+      <button class="metric" type="button" aria-controls="dashboard-queue" [attr.aria-pressed]="queue() === 'issued-reports'" (click)="select('issued-reports')">
+        <span>{{ t.issuedReports }}</span><strong>{{ report.issuedReports.count }}</strong><i aria-hidden="true">↓</i>
+      </button>
+    </div>
+    <div class="dashboard-panels">
+      <section class="surface" aria-labelledby="stage-title">
+        <div class="panel-heading"><h2 id="stage-title">{{ t.stageOverview }}</h2><a class="link" href="#/assignments">{{ t.register }}</a></div>
+        <ul class="stages">
+          @for (stage of stages; track stage) {
+            <li><a [href]="'#/assignments?status=' + stage">
+              <span>{{ label(stage) }}</span><strong>{{ report.stages[stage] ?? 0 }}</strong>
+              <span class="track" aria-hidden="true"><span [style.width.%]="total() ? 100 * (report.stages[stage] ?? 0) / total() : 0"></span></span>
+            </a></li>
+          }
+        </ul>
+      </section>
+      <section class="surface" id="dashboard-queue" aria-labelledby="queue-title" [attr.aria-busy]="queueBusy()">
+        <div class="panel-heading"><h2 id="queue-title">{{ queue() === 'open-requests' ? t.openRequests : t.issuedReports }}</h2><span class="counter">{{ queuePage().count }}</span></div>
+        <ul class="records">
+          @for (entry of queuePage().data; track entry.id) {
+            <li><a [href]="'#/assignments/' + entry.assignmentId + '?tab=' + (queue() === 'open-requests' ? 'requests' : 'documents')">
+              <span class="mono">{{ entry.reference }}</span><strong>{{ entry.title }}</strong>
+              <small>{{ (queue() === 'open-requests' ? t.asked : t.createdAt) + ' · ' + date(entry.createdAt) }}</small>
+            </a></li>
+          } @empty { <li class="empty">{{ t.noEntries }}</li> }
+        </ul>
+        @if (queuePage().count > limit || queueOffset() > 0) {
+          <footer class="pager"><span>{{ range() }}</span><div>
+            <button class="button small" (click)="move(queueOffset() - limit)" [disabled]="queueBusy() || !queueOffset()">{{ t.previous }}</button>
+            <button class="button small" (click)="move(queueOffset() + limit)" [disabled]="queueBusy() || queueOffset() + limit >= queuePage().count">{{ t.next }}</button>
+          </div></footer>
+        }
+      </section>
+    </div>
+    <section class="surface" aria-labelledby="recent-title">
+      <div class="panel-heading"><h2 id="recent-title">{{ t.recentAssignments }}</h2></div>
+      <ul class="recent">
+        @for (mission of recent(); track mission.id) {
+          <li><a [href]="'#/assignments/' + mission.id">
+            <span class="mono">{{ mission.reference }}</span><strong>{{ mission.organisation }}</strong>
+            <span class="badge" [attr.data-stage]="mission.status">{{ label(mission.status) }}</span>
+            <small>{{ date(mission.updatedAt) }}</small>
+          </a></li>
+        } @empty { <li class="empty">{{ t.empty }}</li> }
+      </ul>
+    </section>
+  }
+</section>

@@ -2,6 +2,13 @@
 
 Un composant doit pouvoir fonctionner dès qu'il reçoit ses entrées publiques. Il obtient les données complémentaires via les services d'accès au back, gère son affichage et publie les événements utiles à ses consommateurs. Le parent peut ainsi imbriquer deux composants sans connaître leurs objets internes. Ces règles s'appliquent aux propriétés, événements, abonnements ou mécanismes équivalents du framework choisi.
 
+Choisir le [nom selon le rôle](frontend.md#choisir-entre-view-form-et-list)
+et conserver [un dossier par composant](frontend.md#un-dossier-par-composant).
+Un panneau réutilisé à plusieurs endroits garde un seul dossier de sources,
+quel que soit le nombre d'instances affichées. Les éventuels services de
+pilotage résident avec ce panneau. Les services d'accès au back et leurs
+modèles résident dans [`service/` du domaine](frontend.md#services-et-modèles-du-domaine).
+
 ## Exemple d'imbrication
 
 Une fiche contact contient un panneau d'adresse. Si le back rattache l'adresse au contact, le `contactId` peut suffire en entrée du panneau. Lors du chargement ou d'un rafraîchissement, le panneau lit le contact via le service dédié, récupère `contact.addressId` et, si la relation existe, lit l'adresse via le service qui expose l'opération correspondante. Si le contact n'a aucune adresse, le panneau affiche l'état vide traduit. Adapter ces entrées au contrat réel du back. Un objet déjà fourni peut suffire si c'est la convention des écrans équivalents.

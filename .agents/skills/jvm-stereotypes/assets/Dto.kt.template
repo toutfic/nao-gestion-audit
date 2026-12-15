@@ -1,4 +1,4 @@
-package __MODEL_PACKAGE__
+package __MARKER_PACKAGE__
 
 import java.io.Serializable
 

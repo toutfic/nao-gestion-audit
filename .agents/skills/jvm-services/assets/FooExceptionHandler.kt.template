@@ -1,9 +1,11 @@
 package __PACKAGE__.impl
 
-import __PACKAGE__.FooApiController
+import __PACKAGE__.FooController
 import __PACKAGE__.FooNotFoundException
-import __EXCEPTION_PACKAGE__.ErrorApiDto
-import __EXCEPTION_PACKAGE__.ExceptionLogService
+import __EXCEPTION_PACKAGE__.ErrorDto
+import __EXCEPTION_PACKAGE__.ExceptionOriginResolver
+import __EXCEPTION_PACKAGE__.ExceptionReportRegistry
+import lombok.extern.slf4j.Slf4j
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.http.HttpStatus
@@ -19,16 +21,20 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
  * Le client traduit ; aucun MessageSource ou message humain ne compose ce contrat.
  * Sa découverte par Spring évite toute dépendance du contrôleur public vers impl.
  */
-@RestControllerAdvice(assignableTypes = [FooApiController::class])
+@Slf4j
+@RestControllerAdvice(assignableTypes = [FooController::class])
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class FooExceptionHandler(
-    private val exceptionLogService: ExceptionLogService,
+    private val reports: ExceptionReportRegistry,
 ) {
 
     @ExceptionHandler(FooNotFoundException::class)
-    fun handleNotFound(exception: FooNotFoundException): ResponseEntity<ErrorApiDto> {
-        exceptionLogService.handled("Ressource Foo absente [code=${exception.code}]", exception)
+    fun handleNotFound(exception: FooNotFoundException): ResponseEntity<ErrorDto> {
+        if (log.isDebugEnabled && reports.isUnreported(exception)) {
+            log.debug("{} [exceptionOrigin={}]", "Ressource Foo absente [code=${exception.code}]",
+                ExceptionOriginResolver.resolve(exception), exception)
+        }
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-            .body(ErrorApiDto(code = exception.code, arguments = exception.arguments))
+            .body(ErrorDto(code = exception.code, arguments = exception.arguments))
     }
 }

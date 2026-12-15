@@ -18,13 +18,24 @@ modèles suivent le langage du module.
 | --- | --- | --- |
 | Controller / ApiController | Adapter l'entrée HTTP, recevoir les objets désérialisés et appeler le service approprié. | Aucune intelligence métier, transaction, dépendance à un repository ou conversion vers une entité. |
 | Service / ApiService si nécessaire | Exécuter les règles métier et orchestrer les opérations du cas d'usage. | Définir les transactions selon le besoin réel ; ne pas créer systématiquement un ApiService. |
-| Repository | Réaliser les accès aux données. | Lecture visible hors impl ; repository permettant l'écriture dans impl, appelé via le service. Aucun repository dans le contrôleur. |
+| Repository | Lire ou écrire une entité de référence selon les [règles de persistance](jvm-repositories.md). | Lecture visible hors impl. Écriture dans impl via le service. Aucun repository dans le contrôleur. |
 | Converter | Copier les propriétés entre représentations selon un mapping explicite. | Aucune intelligence métier ni injection ; pas d'accès aux données ou d'orchestration. |
 | Resource / Dto | Porter les données échangées ; Resource représente un concept reconnu par son cycle de vie métier. | Ne pas exposer directement une Entity pour éviter d'écrire la conversion. |
 | Entity | Porter l'état persistant et son mapping de stockage. | Ne pas confondre identité persistée et contrat d'entrée HTTP. |
 | ExceptionHandler | Traduire les erreurs à la frontière HTTP. | Ne pas prendre en charge le métier ou les transactions. |
 
+Pour tous les contrats, appliquer la [règle des signatures](jvm-packages.md#contrats-visibles-et-périmètre-impl).
+Privilégier les interfaces standard adaptées pour les paramètres et retours.
+Les méthodes des modèles illustrent un cas d'usage. Adapter leurs noms, leurs
+critères et leur ordre métier à chaque besoin.
+
 ## Contrôleur : entrée typée et délégation
+
+Distinguer d'abord le front de l'application du contrat publié pour des
+applications tierces hors de notre contrôle. Seul le second porte `Api` et
+le segment `exposed`. Dans les URL, chaque nom de ressource reste toujours
+au pluriel, y compris devant `/{id}` ou `/current`. Déclarer la collection sur
+la classe et les chemins relatifs sur les méthodes selon le [pattern HTTP](jvm-rest-api.md).
 
 Le contrôleur est un passe-plat. Spring désérialise le corps de la requête dans
 un Resource ou Dto déclaré avec `@RequestBody` ; le contrôleur transmet cet objet
@@ -140,32 +151,45 @@ fournissent un parcours complet : Controller → Service → Repository, avec
 Resource, Entity, Converter, exception métier et ExceptionHandler séparés.
 Chaque type public est fourni dans son propre fichier.
 
-L'exemple suppose une ressource Foo à cycle de vie propre, une API documentée
-`/api/v1/private/foos`, un identifiant Long généré et un libellé label. Il utilise
-donc FooApiController et FooApiResource ; le moteur conserve FooService,
-FooReadRepository, FooWriteRepository, FooEntity et FooConverter, sans imposer FooApiService.
-Sans frontière API documentée, adapter les noms à FooController/FooResource.
-Le segment private de l'exemple n'installe aucune sécurité : réutiliser la
-configuration et les autorisations du projet.
+L'exemple concerne **le front de l'application**. Foo possède son propre cycle
+de vie, un identifiant Long généré et un libellé label. `FooController` reçoit
+les `FooResource` et délègue à `FooService`. La documentation de ces routes
+par Swagger ou ReDoc ne change aucun de ces noms.
+
+Pour une intégration partenaire explicite, le point d'entrée serait
+`FooApiController` sur `/api/v1/exposed/foos`, avec `FooApiResource`.
+Conserver `FooService`, `FooEntity`, `FooConverter` et les repositories du
+moteur. Évaluer séparément le besoin d'un `FooApiService`.
+Vérifier aussi les [réponses d'erreur](jvm-exceptions.md). Le modèle
+`FooExceptionHandler` cible uniquement `FooController`. Si le partenaire doit
+recevoir un 404 en cas de `FooNotFoundException`, prévoir ce traitement pour
+`FooApiController` avec son contrat `ErrorApiDto`. Tester les deux routes pour
+éviter qu'un handler global transforme cette absence en 400.
 
 Remplacer __PACKAGE__ par le domaine public sous com.calinfo.nomapplication.
 FooService, FooEntity et FooReadRepository sont hors impl. FooServiceImpl,
-FooWriteRepository, FooConverter, FooExceptionHandler et OffsetPageable sont
-dans __PACKAGE__.impl. Le contrôleur injecte FooService ; l'implémentation lit
+FooWriteRepository, FooConverter et FooExceptionHandler sont dans
+`__PACKAGE__.impl`. L'adaptateur `OffsetPageable` y reste un détail du service.
+Toute méthode paginée d'un repository Spring Data accepte `Pageable`.
+`DynamicListDto` rejoint les marqueurs dans le package commun
+`__MARKER_PACKAGE__`. Le contrôleur injecte FooService. L'implémentation lit
 par FooReadRepository et écrit par FooWriteRepository, sans rendre ce dernier
 accessible par une dépendance depuis le domaine public.
 
-| Opération applicative | Entrée HTTP de l'exemple | Délégation |
-| --- | --- | --- |
-| create | POST /foos avec un FooApiResource typé | fooService.create(resource) |
-| list | GET /foos avec start et limit typés | fooService.list(start, limit), retour DynamicListDto |
-| read | GET /foos/{id} avec un Long lié au chemin | fooService.read(id) |
-| update | PUT /foos/{id} avec un FooApiResource typé | fooService.update(id, resource) |
-| delete | DELETE /foos/{id} | fooService.delete(id), puis statut 204 |
+Sur `FooController`, `@RequestMapping("/api/v1/foos")` porte toute la racine.
+Les annotations des méthodes sont les mêmes en Java et en Kotlin.
 
-Ces chemins sont relatifs au préfixe `/api/v1/private`. L'exemple retourne 201
-avec Location et la ressource créée pour create, 200 pour read/list/update et
-204 sans corps pour delete. Les routes sont versionnées, en minuscules.
+| Opération | Mapping de méthode | Délégation |
+| --- | --- | --- |
+| create | `@PostMapping` avec un FooResource typé | fooService.create(resource) |
+| list | `@GetMapping` avec start et limit typés | fooService.list(start, limit), retour DynamicListDto |
+| read | `@GetMapping("/{id}")` avec un Long lié au chemin | fooService.read(id) |
+| update | `@PutMapping("/{id}")` avec un FooResource typé | fooService.update(id, resource) |
+| delete | `@DeleteMapping("/{id}")` | fooService.delete(id), puis statut 204 |
+
+L'exemple retourne 201 avec Location et la ressource créée pour create,
+200 pour read/list/update et 204 sans corps pour delete. Les routes sont
+versionnées, en minuscules.
 Les contrôleurs adaptent ces métadonnées HTTP sans prendre de décision métier.
 
 Les politiques suivantes servent uniquement à rendre l'exemple cohérent et
@@ -183,13 +207,17 @@ vérifiable ; elles ne deviennent pas des règles universelles du domaine :
   avoir d'autres besoins ou ne pas être transactionnels.
 - list retourne DynamicListDto avec les éléments du lot et le total avant
   pagination. Le modèle readOnly utilise un décalage start exact, un limit borné
-  et un tri stable par id ; les valeurs 0/50/200 sont illustratives. Les filtres
-  d'un cas d'usage réel s'appliquent au stockage et au comptage.
+  et un tri stable défini par `findAllByOrderByIdAsc`. Les valeurs 0/50/200 sont
+  illustratives. Avec les seules bornes validées, le service construit un
+  `OffsetPageable` sans tri. Il ne relaie jamais un `Pageable` fourni par HTTP.
+  Si des filtres sont proposés, choisir une méthode explicite pour chaque cas
+  et lui transmettre les valeurs. Les mêmes critères s'appliquent à la liste
+  et au comptage.
 
 Le handler Foo précise le 404, avec priorité sur le handler commun. Les autres
 exceptions métier sont traduites par la frontière globale ; le service ne capture
 pas l'erreur pour la journaliser. Fusionner les messages foo.* des modèles avec
-les catalogues communs error.*. Le corps ErrorApiDto contient code et arguments
+les catalogues communs error.*. Le corps ErrorDto contient code et arguments
 publics, pour traduction cliente, sans message humain par défaut ni cause technique. Ne pas traiter globalement toute erreur de
 programmation comme une erreur client.
 La convention Resource et ses marqueurs sont fournis par le pattern des
@@ -203,11 +231,11 @@ service hors impl : sa dépendance au repository d'écriture deviendrait interdi
 En Kotlin, conserver les open nécessaires aux transactions ; internal ne remplace
 pas la frontière architecturale de packages.
 
-JpaRepository illustre la persistance ; il ne prescrit pas JPA à un projet qui
-emploie un autre stockage. Réutiliser les dépendances, migrations, générations
-d'identifiant et repositories existants. Un save peut retourner une instance
-distincte : convertir le résultat retourné plutôt que supposer qu'il est
-identique à l'objet fourni.
+En base relationnelle, privilégier Spring Data JPA. Les [repositories](jvm-repositories.md)
+de Foo manipulent `FooEntity`. Une lecture filtrée s'exprime d'abord par une
+méthode dérivée et retourne normalement des entités complètes. Le service
+utilise `FooConverter` pour produire les ressources du front. Pour une écriture,
+convertir le résultat de `save`, qui peut être distinct de l'instance fournie.
 Référence : [persistance et comportement de save dans Spring Data JPA](https://docs.spring.io/spring-data/jpa/reference/jpa/entity-persistence.html).
 
 ## Homogénéité des noms et des URL

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Le sujet OIDC est lié à la première connexion. Une suspension locale survit aux connexions suivantes. -->
+    <changeSet id="identity-profiles-1" author="nao">
+        <createTable tableName="identity_profile">
+            <column name="username" type="varchar(255)"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="subject_id" type="varchar(255)"><constraints unique="true"/></column>
+            <column name="display_name" type="varchar(255)"><constraints nullable="false"/></column>
+            <column name="roles" type="varchar(200)"><constraints nullable="false"/></column>
+            <column name="division" type="varchar(255)"/>
+            <column name="organisation" type="varchar(255)"/>
+            <column name="enabled" type="boolean" defaultValueBoolean="true"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="identity_access_change">
+            <column name="id" type="bigint" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="changed_at" type="timestamp with time zone"><constraints nullable="false"/></column>
+            <column name="actor" type="varchar(255)"><constraints nullable="false"/></column>
+            <column name="username" type="varchar(255)"><constraints nullable="false"/></column>
+            <column name="enabled" type="boolean"><constraints nullable="false"/></column>
+        </createTable>
+        <rollback><dropTable tableName="identity_access_change"/><dropTable tableName="identity_profile"/></rollback>
+    </changeSet>
+    <changeSet id="identity-demo-1" author="nao" contextFilter="@demo">
+        <!-- Les profils fictifs correspondent au realm importé par codespace/run. -->
+        <loadData tableName="identity_profile" file="demo-users.csv" encoding="UTF-8" relativeToChangelogFile="true"/>
+        <rollback><delete tableName="identity_profile"><where>username IN ('admin','registry','division-head','committee','team-leader','auditor','auditee')</where></delete></rollback>
+    </changeSet>
+    <include file="application-permissions.xml" relativeToChangelogFile="true"/>
+</databaseChangeLog>

@@ -1,5 +1,7 @@
 package __MODEL_PACKAGE__
 
+import __MARKER_PACKAGE__.Resource
+
 /**
  * Représentation Kotlin dont l'identifiant réalise la propriété de Resource.
  * Son cycle de vie métier propre doit avoir été établi dans le SI ; la présence

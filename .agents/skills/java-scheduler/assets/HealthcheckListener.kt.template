@@ -3,6 +3,7 @@ package __LISTENER_PACKAGE__
 import __HEALTHCHECK_EVENT_PACKAGE__.HealthcheckEvent
 import __HEALTHCHECK_VALUE_PACKAGE__.HealthcheckValue
 import __SCHEDULER_PACKAGE__.__JOB_CLASS__
+import lombok.extern.slf4j.Slf4j
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component
  * par une instance construite manuellement ni par un accès direct au service métier.
  * Remplacer les paramètres __...__ avant d'intégrer ce modèle.
  */
+@Slf4j
 @Component
 class __LISTENER_CLASS__(
     private val scheduler: __JOB_CLASS__,
@@ -24,8 +26,13 @@ class __LISTENER_CLASS__(
      */
     @EventListener
     fun onHealthcheckEvent(event: HealthcheckEvent) {
-        if (event.eventName == HealthcheckValue.__JOB_CONSTANT__) {
-            scheduler.__METHOD_NAME__()
+        // Tracer la décision du listener avec la constante locale, sans recopier l'entrée reçue.
+        // Le transfert au proxy ne garantit pas que ShedLock autorisera l'exécution.
+        if (event.eventName != HealthcheckValue.__JOB_CONSTANT__) {
+            log.debug("Relance ignorée, autre événement [job={}]", HealthcheckValue.__JOB_CONSTANT__)
+            return
         }
+        log.debug("Relance transmise au proxy [job={}]", HealthcheckValue.__JOB_CONSTANT__)
+        scheduler.__METHOD_NAME__()
     }
 }

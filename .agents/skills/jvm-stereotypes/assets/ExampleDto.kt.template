@@ -1,5 +1,7 @@
 package __MODEL_PACKAGE__
 
+import __MARKER_PACKAGE__.Dto
+
 /**
  * Exemple natif Kotlin : les propriétés fournissent leurs accesseurs sans Lombok.
  * Employer une data class lorsque sa sémantique de valeur convient au transfert.

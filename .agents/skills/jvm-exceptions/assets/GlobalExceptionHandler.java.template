@@ -2,13 +2,15 @@ package __EXCEPTION_PACKAGE__.impl;
 
 import __EXCEPTION_PACKAGE__.ApplicationSecurityException;
 import __EXCEPTION_PACKAGE__.BusinessException;
-import __EXCEPTION_PACKAGE__.ErrorApiDto;
+import __EXCEPTION_PACKAGE__.ErrorDto;
 import __EXCEPTION_PACKAGE__.ErrorException;
-import __EXCEPTION_PACKAGE__.ExceptionLogService;
+import __EXCEPTION_PACKAGE__.ExceptionOriginResolver;
+import __EXCEPTION_PACKAGE__.ExceptionReportRegistry;
 import __EXCEPTION_PACKAGE__.TechnicalException;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.annotation.AnnotatedElementUtils;
@@ -25,7 +27,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Traduit les exceptions en contrat HTTP public sans exposer leurs diagnostics.
+ * Renvoie au front interne un ErrorDto sans divulguer les diagnostics.
  * Les traitements propres à un domaine gardent la priorité sur ce dernier recours.
  * Spring conserve ses statuts et en-têtes protocolaires : JSON/paramètres invalides
  * restent 400, une méthode interdite reste 405 avec Allow, etc.
@@ -35,42 +37,43 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * Les exceptions Spring Security et les statuts déclarés par ResponseStatus sont
  * délégués aux mécanismes existants en relançant l'exception originale.
  */
+@Slf4j
 @RestControllerAdvice
 @Order(Ordered.LOWEST_PRECEDENCE)
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    private final ExceptionLogService exceptionLogService;
+    private final ExceptionReportRegistry reports;
 
-    public GlobalExceptionHandler(ExceptionLogService exceptionLogService) {
-        this.exceptionLogService = exceptionLogService;
+    public GlobalExceptionHandler(ExceptionReportRegistry reports) {
+        this.reports = reports;
     }
 
     @ExceptionHandler(BusinessException.class)
-    public ResponseEntity<ErrorApiDto> handleBusiness(BusinessException exception) {
-        exceptionLogService.handled("Refus métier : " + exception.getCode(), exception);
+    public ResponseEntity<ErrorDto> handleBusiness(BusinessException exception) {
+        logRejection("Refus métier : " + exception.getCode(), exception);
         return ResponseEntity.badRequest().body(
                 body(exception.getCode(), exception.getArguments()));
     }
 
     @ExceptionHandler(ApplicationSecurityException.class)
-    public ResponseEntity<ErrorApiDto> handleSecurity(ApplicationSecurityException exception) {
-        exceptionLogService.handled("Autorisation refusée : " + exception.getCode(), exception);
+    public ResponseEntity<ErrorDto> handleSecurity(ApplicationSecurityException exception) {
+        logRejection("Autorisation refusée : " + exception.getCode(), exception);
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
                 body(exception.getCode(), exception.getArguments()));
     }
 
     @ExceptionHandler(TechnicalException.class)
-    public ResponseEntity<ErrorApiDto> handleTechnical(TechnicalException exception) {
+    public ResponseEntity<ErrorDto> handleTechnical(TechnicalException exception) {
         return failed(exception, "error.technical");
     }
 
     @ExceptionHandler(ErrorException.class)
-    public ResponseEntity<ErrorApiDto> handleInvariant(ErrorException exception) {
+    public ResponseEntity<ErrorDto> handleInvariant(ErrorException exception) {
         return failed(exception, "error.unexpected");
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorApiDto> handleUnexpected(Exception exception) throws Exception {
+    public ResponseEntity<ErrorDto> handleUnexpected(Exception exception) throws Exception {
         if (isSpringSecurityFailure(exception)) {
             // La chaîne de sécurité doit observer et journaliser son propre refus.
             throw exception;
@@ -79,9 +82,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (declaredStatus != null) {
             String message = "Statut HTTP déclaré : " + declaredStatus.code().value();
             if (declaredStatus.code().is5xxServerError()) {
-                exceptionLogService.failed(message, exception);
+                logFailure(message, exception);
             } else {
-                exceptionLogService.handled(message, exception);
+                logRejection(message, exception);
             }
             // Le resolver Spring conserve le statut, la raison et ses règles de réponse.
             throw exception;
@@ -113,20 +116,36 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             HttpStatusCode status, WebRequest request) {
         String code;
         if (status.is5xxServerError()) {
-            exceptionLogService.failed("Échec HTTP du framework : " + status.value(), exception);
+            logFailure("Échec HTTP du framework : " + status.value(), exception);
             code = "error.unexpected";
         } else {
-            exceptionLogService.handled("Requête HTTP refusée : " + status.value(), exception);
+            logRejection("Requête HTTP refusée : " + status.value(), exception);
             code = status.value() == 400 ? "error.invalid-request" : "error.request";
         }
         return super.handleExceptionInternal(exception, body(code, new Object[0]), headers, status, request);
     }
 
     /** Le message brut et la cause restent exclusivement dans les logs serveur. */
-    private ResponseEntity<ErrorApiDto> failed(Exception exception, String code) {
-        exceptionLogService.failed("Échec de la requête HTTP.", exception);
+    private ResponseEntity<ErrorDto> failed(Exception exception, String code) {
+        logFailure("Échec de la requête HTTP.", exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(body(code, new Object[0]));
+    }
+
+    /** Conserver l'origine du refus sans recréer une trace après un ERROR de fond. */
+    private void logRejection(String message, Throwable exception) {
+        if (log.isDebugEnabled() && reports.isUnreported(exception)) {
+            log.debug("{} [exceptionOrigin={}]", message,
+                    ExceptionOriginResolver.resolve(exception), exception);
+        }
+    }
+
+    /** Le handler HTTP et le worker peuvent recevoir le même échec enveloppé. */
+    private void logFailure(String message, Throwable exception) {
+        if (log.isErrorEnabled() && reports.claimFailure(exception)) {
+            log.error("{} [exceptionOrigin={}]", message,
+                    ExceptionOriginResolver.resolve(exception), exception);
+        }
     }
 
     /**
@@ -166,7 +185,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /** Aucune traduction serveur : la locale du client ne modifie pas ce contrat. */
-    private ErrorApiDto body(String code, Object[] arguments) {
-        return new ErrorApiDto(code, arguments);
+    private ErrorDto body(String code, Object[] arguments) {
+        return new ErrorDto(code, arguments);
     }
 }

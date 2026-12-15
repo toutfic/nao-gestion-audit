@@ -1,0 +1,73 @@
+/* La carte garde son titre de formulaire. Les paramètres communs à toute la page
+   occupent le vrai bandeau, au même endroit dans la démo et en production. */
+#kc-header:has(.audit-language) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-block-end: 1rem;
+}
+#kc-header:has(.audit-language) #kc-header-wrapper {
+  min-inline-size: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.audit-language {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-block-size: 44px;
+  color: #fff;
+}
+/* La pastille occupe une trentaine de pixels, tandis que le select couvre son
+   parent de 44 pixels. Le fond opaque garde le contraste sur le décor bicolore. */
+.audit-language > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .44rem;
+  padding: .34rem .58rem;
+  background: #052944;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 999px;
+  font: 650 .78rem/1.3 system-ui, sans-serif;
+  letter-spacing: .055em;
+}
+/* Les deux drapeaux du bandeau Angular sont servis sur la même origine que la
+   connexion. Toute autre langue autorisée conserve son code et le menu natif. */
+.audit-language[data-language="en"] > span::before,
+.audit-language[data-language="fr"] > span::before {
+  content: "";
+  width: 20px;
+  height: 14px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 35%);
+  background: center / cover no-repeat;
+}
+.audit-language[data-language="en"] > span::before { background-image: url('/assets/languages/flag-en.svg'); }
+.audit-language[data-language="fr"] > span::before { background-image: url('/assets/languages/flag-fr.svg'); }
+.audit-language > span::after {
+  content: "";
+  width: .38rem;
+  height: .38rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  margin: -.16rem .06rem 0 .08rem;
+  transform: rotate(45deg);
+}
+.audit-language:hover > span { background-color: #193f5a; border-color: rgb(255 255 255 / 58%); }
+.audit-language:has(select:focus-visible) > span { outline: 2px solid var(--audit-accent); outline-offset: 3px; }
+.audit-language > select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 1rem;
+}
+@media (forced-colors: active) {
+  .audit-language > span { border-color: ButtonText; color: ButtonText; background: ButtonFace; }
+  .audit-language:has(select:focus-visible) > span { outline-color: Highlight; }
+}

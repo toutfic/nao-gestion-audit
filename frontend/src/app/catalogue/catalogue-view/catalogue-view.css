@@ -1,0 +1,18 @@
+/* Le catalogue présente les organismes et leurs interlocuteurs en deux colonnes puis en une sur téléphone. */
+.directory-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.org-heading, .org-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.org-heading h3 { margin: 0; overflow-wrap: anywhere; }
+.org-pager { padding: 12px 0; }
+.entry > .button { margin-top: 6px; }
+@media (max-width: 960px) {
+  .directory-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 740px) {
+  .directory-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,50 @@
+<section aria-labelledby="settings-title">
+  <header class="page-heading"><div><h1 id="settings-title">{{ t.settings }}</h1></div></header>
+  <nav class="settings-links" [attr.aria-label]="t.settings">
+    <a class="button secondary" href="#/catalogues">{{ t.catalogueManage }}</a>
+    <a class="button secondary" href="#/users">{{ t.access }}</a>
+  </nav>
+  <section class="surface">
+    <div class="panel-heading"><h2>{{ t.receiptFields }}</h2>
+      @if (form(); as schema) { <span class="meta">{{ t.revision }} {{ schema.revision }}</span> }
+    </div>
+    <p class="settings-help">{{ t.receiptFieldsHelp }}</p>
+    @if (error.text(); as problem) {
+      <div class="settings-error" role="alert">{{ problem }}
+        <button class="button small" type="button" (click)="load()" [disabled]="busy()">{{ t.reloadFields }}</button>
+      </div>
+    }
+    @if (form(); as schema) {
+      <fieldset class="editor" [disabled]="busy()">
+        <legend class="visually-hidden">{{ t.receiptFields }}</legend>
+        @for (field of schema.fields; track field.key; let i = $index) {
+          <article class="field" [class.archived]="field.archived">
+            <header><strong>{{ field.label || t.fieldLabel }}</strong>
+              <span>{{ field.archived ? t.archivedField : field.required ? t.requiredField : t.optionalField }}</span></header>
+            <div class="field-grid">
+              <label>{{ t.fieldLabel }}<input [(ngModel)]="field.label" maxlength="120" (ngModelChange)="dirty.set(true)" required /></label>
+              <label>{{ t.fieldType }}<select [(ngModel)]="field.type" (ngModelChange)="dirty.set(true)">
+                <option value="TEXT">{{ t.shortText }}</option><option value="CHOICE">{{ t.choice }}</option>
+              </select></label>
+              @if (field.type === 'CHOICE') {
+                <label class="wide">{{ t.choices }}<textarea rows="3" [ngModel]="field.choices.join('\n')" (ngModelChange)="choices(field, $event)"></textarea></label>
+              }
+            </div>
+            <footer>
+              <label class="check"><input type="checkbox" [(ngModel)]="field.required" (ngModelChange)="dirty.set(true)" />{{ t.requiredField }}</label>
+              <div class="controls">
+                <button class="button small" (click)="move(i,-1)" [disabled]="i === 0">{{ t.moveUp }}</button>
+                <button class="button small" (click)="move(i,1)" [disabled]="i === schema.fields.length-1">{{ t.moveDown }}</button>
+                <button class="button small" (click)="archiveOrRemove(field)">{{ !persisted(field) ? t.removeField : field.archived ? t.restoreField : t.archiveField }}</button>
+              </div>
+            </footer>
+          </article>
+        } @empty { <p class="empty">{{ t.receiptFieldsEmpty }}</p> }
+        <div class="publish">
+          <button class="button secondary" (click)="add()" [disabled]="schema.fields.length >= 100">{{ t.addField }}</button>
+          <button class="button primary" (click)="save()" [disabled]="!dirty()">{{ busy() ? t.working : t.publishFields }}</button>
+        </div>
+      </fieldset>
+    } @else if (busy()) { <p class="empty" role="status">{{ t.loading }}</p> }
+  </section>
+</section>

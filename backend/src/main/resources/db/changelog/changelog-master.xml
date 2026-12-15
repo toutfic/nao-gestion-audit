@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Le schéma commun des identités précède les données de démonstration du métier. -->
+    <include file="identity/changelog-master.xml" relativeToChangelogFile="true"/>
+    <include file="v1/changelog-master.xml" relativeToChangelogFile="true"/>
+    <include file="v1.1/changelog-master.xml" relativeToChangelogFile="true"/>
+    <include file="v1.2/changelog-master.xml" relativeToChangelogFile="true"/>
+    <include file="v1.3/changelog-master.xml" relativeToChangelogFile="true"/>
+    <include file="v1.4/changelog-master.xml" relativeToChangelogFile="true"/>
+</databaseChangeLog>

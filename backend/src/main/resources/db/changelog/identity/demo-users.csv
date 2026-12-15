@@ -1,0 +1,8 @@
+username,display_name,roles,division,organisation
+registry,Éric Lamarque,REGISTRY,North,NULL
+division-head,Amira Perrier,DIVISION_HEAD,North,NULL
+team-leader,Ravi Sorel,TEAM_LEADER,North,NULL
+auditor,Léa Rivière,AUDITOR,North,NULL
+committee,Sonia Morel,COMMITTEE,North,NULL
+auditee,Maya Delorme,AUDITEE,NULL,laguna
+admin,Noé André,ADMIN,North,NULL

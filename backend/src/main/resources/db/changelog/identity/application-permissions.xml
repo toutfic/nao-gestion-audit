@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Le périmètre signé reste distinct de l'habilitation locale. Un compte existant conserve
+         sa source de droits et devient paramétrable une fois sa prochaine identité OIDC vérifiée. -->
+    <changeSet id="identity-application-permissions-1" author="nao">
+        <addColumn tableName="identity_profile">
+            <column name="managed_access" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="grant_revision" type="bigint" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="source_roles" type="varchar(200)"/>
+            <column name="source_division" type="varchar(255)"/>
+            <column name="source_organisation" type="varchar(255)"/>
+        </addColumn>
+        <!-- Avant cette migration, les trois valeurs étaient exclusivement copiées du dernier jeton signé.
+             Les sujets déjà liés peuvent donc être administrés sans imposer une reconnexion générale. -->
+        <update tableName="identity_profile">
+            <column name="source_roles" valueComputed="roles"/>
+            <column name="source_division" valueComputed="division"/>
+            <column name="source_organisation" valueComputed="organisation"/>
+            <where>subject_id IS NOT NULL</where>
+        </update>
+        <rollback>
+            <dropColumn tableName="identity_profile" columnName="source_organisation"/>
+            <dropColumn tableName="identity_profile" columnName="source_division"/>
+            <dropColumn tableName="identity_profile" columnName="source_roles"/>
+            <dropColumn tableName="identity_profile" columnName="grant_revision"/>
+            <dropColumn tableName="identity_profile" columnName="managed_access"/>
+        </rollback>
+    </changeSet>
+    <!-- Le journal garde les décisions successives avec leur auteur et leur date serveur. -->
+    <changeSet id="identity-application-permissions-2" author="nao">
+        <addColumn tableName="identity_access_change">
+            <column name="granted_roles" type="varchar(200)"/>
+            <column name="granted_division" type="varchar(255)"/>
+            <column name="granted_organisation" type="varchar(255)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="identity_access_change" columnName="granted_organisation"/>
+            <dropColumn tableName="identity_access_change" columnName="granted_division"/>
+            <dropColumn tableName="identity_access_change" columnName="granted_roles"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

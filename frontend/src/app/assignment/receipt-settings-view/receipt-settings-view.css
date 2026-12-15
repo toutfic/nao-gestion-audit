@@ -1,0 +1,16 @@
+/* Les champs d'une définition restent ensemble au réordonnancement, y compris sur téléphone. */
+.editor { margin: 0; border: 0; min-width: 0; padding: 1.2rem; }
+.field { border: 1px solid var(--line); border-radius: .65rem; padding: 1rem; margin-bottom: .85rem; }
+.field header, .field footer, .publish, .controls { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .6rem; }
+.field header span { color: var(--muted); font-size: .85rem; }
+.field.archived { background: var(--ground); }
+.field-grid { display: grid; grid-template-columns: 2fr 1fr; gap: .7rem; margin: .75rem 0; }
+.field-grid label { display: grid; gap: .2rem; }
+.field-grid .wide { grid-column: 1 / -1; }
+.field-grid input, .field-grid select, .field-grid textarea { width: 100%; min-width: 0; }
+.settings-error { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 1rem; }
+.check { display: inline-flex; align-items: center; gap: .4rem; }
+.controls { justify-content: start; }
+@media (max-width: 580px) { .field-grid { grid-template-columns: 1fr; } .editor { padding: .7rem; } }
+.settings-links { display: flex; flex-wrap: wrap; gap: .7rem; margin: 0 0 1rem; }
+.settings-help { padding: .75rem 1.15rem 0; color: var(--muted); }

@@ -1,0 +1,25 @@
+<dialog #dialog aria-labelledby="permission-title" (cancel)="$event.preventDefault(); !busy() && cancel.emit()">
+  <form class="dialog-content" (ngSubmit)="submit()">
+    <header><h2 id="permission-title">{{ t.editPermissions }}</h2><p>{{ profile().displayName }} · {{ profile().username }}</p></header>
+    <fieldset><legend>{{ t.businessRoles }}</legend>
+      @for (r of options; track r) {
+        <label class="choice"><input type="checkbox" [checked]="roles.includes(r)" #flag
+          (change)="toggle(r, flag.checked)" />{{ label(r) }}</label>
+      }
+    </fieldset>
+    @if (needsDivision) {
+      <label>{{ t.division }}<input name="division" [(ngModel)]="division" maxlength="255" required /></label>
+    }
+    @if (roles.includes('AUDITEE')) {
+      <label>{{ t.organisation }}<select name="organisation" [(ngModel)]="organisation" required>
+        <option value="">{{ t.choose }}</option>
+        @for (org of organisations(); track org.id) { <option [value]="org.id">{{ org.name }}</option> }
+      </select></label>
+    }
+    @if (error.text(); as problem) { <p class="notice error" role="alert">{{ problem }}</p> }
+    <footer><button type="button" class="button secondary" [disabled]="busy()" (click)="cancel.emit()">{{ t.cancel }}</button>
+      <button type="submit" class="button primary"
+        [disabled]="busy() || roles.length === 0 || (needsDivision && !division.trim()) || (roles.includes('AUDITEE') && !organisation)">
+        {{ busy() ? t.working : t.save }}</button></footer>
+  </form>
+</dialog>

@@ -1,0 +1,113 @@
+# Chaque service dispose d'une base persistante et d'un réseau de données dédié.
+# Le compte du moteur d'identité ne donne aucun accès aux dossiers d'audit.
+name: nao-audit-preview
+x-postgres: &postgres
+  image: postgres:18.7-alpine
+  healthcheck:
+    test: ["CMD", "pg_isready", "-U", "nao"]
+    interval: 5s
+    timeout: 3s
+    retries: 30
+
+services:
+  audit-db:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: nao
+      POSTGRES_DB: nao
+      POSTGRES_PASSWORD: ${NAO_AUDIT_DB_BOOTSTRAP:?Use codespace/run}
+      NAO_RUNTIME_PASSWORD: ${NAO_AUDIT_DB_PASSWORD}
+    volumes:
+      - audit-records:/var/lib/postgresql
+      - ./init-store.sql:/docker-entrypoint-initdb.d/10-workspace.sql:ro
+    networks: [audit-store]
+  identity-db:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: nao
+      POSTGRES_DB: nao
+      POSTGRES_PASSWORD: ${NAO_IDENTITY_DB_BOOTSTRAP:?Use codespace/run}
+      NAO_RUNTIME_PASSWORD: ${NAO_IDENTITY_DB_PASSWORD}
+    volumes:
+      - identity-records:/var/lib/postgresql
+      - ./init-store.sql:/docker-entrypoint-initdb.d/10-workspace.sql:ro
+    networks: [identity-store]
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    # Une nouvelle révision recrée le serveur : son cache de thème est en mémoire
+    # même si les fichiers de connexion ont déjà été remplacés sur le montage.
+    labels:
+      mu.gov.nao.preview.sign-in-theme: "3"
+    command: ["start", "--import-realm"]
+    depends_on:
+      identity-db: { condition: service_healthy }
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://identity-db:5432/nao
+      KC_DB_USERNAME: workspace
+      KC_DB_PASSWORD: ${NAO_IDENTITY_DB_PASSWORD}
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_RELATIVE_PATH: /identity
+      KC_HOSTNAME: ${NAO_PUBLIC_ORIGIN}/identity
+      KC_PROXY_HEADERS: xforwarded
+      KC_CACHE: local
+      KC_FEATURES_DISABLED: identity-brokering-api,twitter-broker
+      KC_SPI_STICKY_SESSION_ENCODER__INFINISPAN__SHOULD_ATTACH_ROUTE: "false"
+      NAO_PUBLIC_ORIGIN: ${NAO_PUBLIC_ORIGIN}
+      NAO_OIDC_SECRET: ${NAO_OIDC_SECRET}
+      # Seul le realm privé résout ces variables. Le realm de formation importe
+      # ses exemples publics depuis son fichier, sans mot de passe de compte dans l'environnement.
+      NAO_REGISTRY_PASSWORD: ${NAO_REGISTRY_PASSWORD:-}
+      NAO_DIVISION_HEAD_PASSWORD: ${NAO_DIVISION_HEAD_PASSWORD:-}
+      NAO_TEAM_LEADER_PASSWORD: ${NAO_TEAM_LEADER_PASSWORD:-}
+      NAO_AUDITOR_PASSWORD: ${NAO_AUDITOR_PASSWORD:-}
+      NAO_COMMITTEE_PASSWORD: ${NAO_COMMITTEE_PASSWORD:-}
+      NAO_AUDITEE_PASSWORD: ${NAO_AUDITEE_PASSWORD:-}
+      NAO_ADMIN_PASSWORD: ${NAO_ADMIN_PASSWORD:-}
+    volumes:
+      - ./keycloak/nao-realm.json:/opt/keycloak/data/import/nao-realm.json:ro
+      # Le realm conserve son nom de thème lors des mises à jour. Seule la pile fictive
+      # lui associe ce thème enfant et le sélecteur de comptes du présentateur.
+      - ./keycloak/theme:/opt/keycloak/themes/nao-base:ro
+      - ./keycloak/presentation:/opt/keycloak/themes/nao:ro
+    networks: [application, identity-store]
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    depends_on:
+      audit-db: { condition: service_healthy }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://audit-db:5432/nao
+      SPRING_DATASOURCE_USERNAME: workspace
+      SPRING_DATASOURCE_PASSWORD: ${NAO_AUDIT_DB_PASSWORD}
+      SPRING_LIQUIBASE_CONTEXTS: demo
+      NAO_OIDC_ISSUER: ${NAO_PUBLIC_ORIGIN}/identity/realms/nao
+      NAO_OIDC_INTERNAL: http://keycloak:8080/identity/realms/nao
+      NAO_OIDC_SECRET: ${NAO_OIDC_SECRET}
+      NAO_PUBLIC_ORIGIN: ${NAO_PUBLIC_ORIGIN}
+      NAO_COOKIE_SECURE: ${NAO_COOKIE_SECURE}
+    networks: [application, audit-store]
+  gateway:
+    image: nginx:1.30.9-alpine
+    depends_on: [app, keycloak]
+    environment:
+      NAO_HOST: ${NAO_HOST}
+      NAO_SCHEME: ${NAO_SCHEME}
+      NAO_PORT: ${NAO_PORT}
+      # Les variables natives Nginx, par exemple $remote_addr, restent intactes.
+      NGINX_ENVSUBST_FILTER: "^NAO_"
+    volumes:
+      - ./gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
+      # La passerelle peut lire uniquement le catalogue public de l'instance de formation.
+      - ./training/accounts.json:/srv/training-accounts.json:ro
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [application]
+
+networks:
+  application: {}
+  identity-store: { internal: true }
+  audit-store: { internal: true }
+volumes:
+  identity-records: {}
+  audit-records: {}

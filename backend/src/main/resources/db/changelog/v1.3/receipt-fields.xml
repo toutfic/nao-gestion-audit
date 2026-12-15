@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="version-receipt-forms" author="nao">
+        <!-- La révision zéro permet à deux administrateurs de publier sous le même verrou, même au premier démarrage. -->
+        <createTable tableName="audit_receipt_form">
+            <column name="revision" type="BIGINT"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="definition" type="TEXT"><constraints nullable="false"/></column>
+            <column name="published_by" type="VARCHAR(180)"><constraints nullable="false"/></column>
+            <column name="published_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <insert tableName="audit_receipt_form">
+            <column name="revision" valueNumeric="0"/><column name="definition" value='{"revision":0,"fields":[]}'/>
+            <column name="published_by" value="system"/><column name="published_at" valueComputed="CURRENT_TIMESTAMP"/>
+        </insert>
+        <!-- La fiche garde son libellé, type, ordre, choix et réponse du jour ; les anciennes réceptions restent lisibles. -->
+        <addColumn tableName="audit_assignment"><column name="receipt_snapshot" type="TEXT"/></addColumn>
+        <rollback><dropColumn tableName="audit_assignment" columnName="receipt_snapshot"/><dropTable tableName="audit_receipt_form"/></rollback>
+    </changeSet>
+</databaseChangeLog>

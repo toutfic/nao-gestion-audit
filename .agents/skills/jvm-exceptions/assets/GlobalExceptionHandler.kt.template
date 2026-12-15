@@ -2,12 +2,14 @@ package __EXCEPTION_PACKAGE__.impl
 
 import __EXCEPTION_PACKAGE__.ApplicationSecurityException
 import __EXCEPTION_PACKAGE__.BusinessException
-import __EXCEPTION_PACKAGE__.ErrorApiDto
+import __EXCEPTION_PACKAGE__.ErrorDto
 import __EXCEPTION_PACKAGE__.ErrorException
-import __EXCEPTION_PACKAGE__.ExceptionLogService
+import __EXCEPTION_PACKAGE__.ExceptionOriginResolver
+import __EXCEPTION_PACKAGE__.ExceptionReportRegistry
 import __EXCEPTION_PACKAGE__.TechnicalException
 import java.util.Collections
 import java.util.IdentityHashMap
+import lombok.extern.slf4j.Slf4j
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.core.annotation.AnnotatedElementUtils
@@ -23,7 +25,7 @@ import org.springframework.web.context.request.WebRequest
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 
 /**
- * Traduit les exceptions en contrat HTTP public sans exposer leurs diagnostics.
+ * Renvoie au front interne un ErrorDto sans divulguer les diagnostics.
  * Les traitements propres à un domaine gardent la priorité sur ce dernier recours.
  * Spring conserve ses statuts et en-têtes protocolaires : JSON/paramètres invalides
  * restent 400, une méthode interdite reste 405 avec Allow, etc.
@@ -33,38 +35,39 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * Les exceptions Spring Security et les statuts déclarés par ResponseStatus sont
  * délégués aux mécanismes existants en relançant l'exception originale.
  */
+@Slf4j
 @RestControllerAdvice
 @Order(Ordered.LOWEST_PRECEDENCE)
 class GlobalExceptionHandler(
-    private val exceptionLogService: ExceptionLogService,
+    private val reports: ExceptionReportRegistry,
 ) : ResponseEntityExceptionHandler() {
 
     @ExceptionHandler(BusinessException::class)
-    fun handleBusiness(exception: BusinessException): ResponseEntity<ErrorApiDto> {
-        exceptionLogService.handled("Refus métier : ${exception.code}", exception)
+    fun handleBusiness(exception: BusinessException): ResponseEntity<ErrorDto> {
+        logRejection("Refus métier : ${exception.code}", exception)
         return ResponseEntity.badRequest().body(
             body(exception.code, exception.arguments),
         )
     }
 
     @ExceptionHandler(ApplicationSecurityException::class)
-    fun handleSecurity(exception: ApplicationSecurityException): ResponseEntity<ErrorApiDto> {
-        exceptionLogService.handled("Autorisation refusée : ${exception.code}", exception)
+    fun handleSecurity(exception: ApplicationSecurityException): ResponseEntity<ErrorDto> {
+        logRejection("Autorisation refusée : ${exception.code}", exception)
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
             body(exception.code, exception.arguments),
         )
     }
 
     @ExceptionHandler(TechnicalException::class)
-    fun handleTechnical(exception: TechnicalException): ResponseEntity<ErrorApiDto> =
+    fun handleTechnical(exception: TechnicalException): ResponseEntity<ErrorDto> =
         failed(exception, "error.technical")
 
     @ExceptionHandler(ErrorException::class)
-    fun handleInvariant(exception: ErrorException): ResponseEntity<ErrorApiDto> =
+    fun handleInvariant(exception: ErrorException): ResponseEntity<ErrorDto> =
         failed(exception, "error.unexpected")
 
     @ExceptionHandler(Exception::class)
-    fun handleUnexpected(exception: Exception): ResponseEntity<ErrorApiDto> {
+    fun handleUnexpected(exception: Exception): ResponseEntity<ErrorDto> {
         if (isSpringSecurityFailure(exception)) {
             // La chaîne de sécurité doit observer et journaliser son propre refus.
             throw exception
@@ -72,8 +75,8 @@ class GlobalExceptionHandler(
         val declaredStatus = findResponseStatus(exception)
         if (declaredStatus != null) {
             val message = "Statut HTTP déclaré : ${declaredStatus.code.value()}"
-            if (declaredStatus.code.is5xxServerError) exceptionLogService.failed(message, exception)
-            else exceptionLogService.handled(message, exception)
+            if (declaredStatus.code.is5xxServerError) logFailure(message, exception)
+            else logRejection(message, exception)
             // Le resolver Spring conserve le statut, la raison et ses règles de réponse.
             throw exception
         }
@@ -104,20 +107,36 @@ class GlobalExceptionHandler(
         request: WebRequest,
     ): ResponseEntity<Any>? {
         val code = if (status.is5xxServerError) {
-            exceptionLogService.failed("Échec HTTP du framework : ${status.value()}", exception)
+            logFailure("Échec HTTP du framework : ${status.value()}", exception)
             "error.unexpected"
         } else {
-            exceptionLogService.handled("Requête HTTP refusée : ${status.value()}", exception)
+            logRejection("Requête HTTP refusée : ${status.value()}", exception)
             if (status.value() == 400) "error.invalid-request" else "error.request"
         }
         return super.handleExceptionInternal(exception, body(code, emptyArray()), headers, status, request)
     }
 
     /** Le message brut et la cause restent exclusivement dans les logs serveur. */
-    private fun failed(exception: Exception, code: String): ResponseEntity<ErrorApiDto> {
-        exceptionLogService.failed("Échec de la requête HTTP.", exception)
+    private fun failed(exception: Exception, code: String): ResponseEntity<ErrorDto> {
+        logFailure("Échec de la requête HTTP.", exception)
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
             .body(body(code, emptyArray()))
+    }
+
+    /** Conserver l'origine du refus sans recréer une trace après un ERROR de fond. */
+    private fun logRejection(message: String, exception: Throwable) {
+        if (log.isDebugEnabled && reports.isUnreported(exception)) {
+            log.debug("{} [exceptionOrigin={}]", message,
+                ExceptionOriginResolver.resolve(exception), exception)
+        }
+    }
+
+    /** Le handler HTTP et le worker peuvent recevoir le même échec enveloppé. */
+    private fun logFailure(message: String, exception: Throwable) {
+        if (log.isErrorEnabled && reports.claimFailure(exception)) {
+            log.error("{} [exceptionOrigin={}]", message,
+                ExceptionOriginResolver.resolve(exception), exception)
+        }
     }
 
     /**
@@ -153,5 +172,5 @@ class GlobalExceptionHandler(
     }
 
     /** Aucune traduction serveur : la locale du client ne modifie pas ce contrat. */
-    private fun body(code: String, arguments: Array<out Any?>): ErrorApiDto = ErrorApiDto(code, arguments)
+    private fun body(code: String, arguments: Array<out Any?>): ErrorDto = ErrorDto(code, arguments)
 }

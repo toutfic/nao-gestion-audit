@@ -15,7 +15,7 @@ choisir celle du module, sans créer deux classes de même nom JVM.
 
 Avant d'écrire un type, appliquer les
 [stéréotypes et règles de nommage](patterns/jvm-stereotypes.md). Les DTO Kotlin
-utilisent les propriétés natives, sans Lombok. Une interface Resource Kotlin
+utilisent leurs accesseurs natifs. Une interface Resource Kotlin
 expose var id ; une classe Kotlin implémentant un contrat Resource Java existant
 emploie les accesseurs explicites du
 [modèle d'interopérabilité](../../.agents/skills/jvm-stereotypes/assets/ExampleResourceInterop.kt.template).
@@ -63,7 +63,7 @@ d'écriture et les services concrets cachés sont dans le même périmètre inte
   HealthcheckScheduler, SchedulerLock et Scheduled sur la même fonction. Le
   listener appelle cette fonction sur le bean injecté. L'exécution demeure
   synchrone sous le verrou ; les règles de validité du verrou sont inchangées.
-- **Traces** : premier appel logger.info pour le début, dernier logger.info
+- **Traces** : premier appel `log.info` pour le début, dernier `log.info`
   dans finally pour la fin, avec le même identifiant unique par invocation.
 - **Transactions** : aucun scheduler transactionnel, y compris par héritage ou
   par son appelant. Le service intermédiaire injecté porte les transactions
@@ -93,7 +93,7 @@ La configuration Kotlin emploie Configuration(proxyBeanMethods = false) : elle
 n'a pas besoin de sous-classe pour intercepter des appels entre méthodes Bean.
 Les composants injectables reçoivent leurs dépendances par constructeur dans
 des propriétés private val. Cette règle ne rend pas injectable un Converter.
-Les loggers sont des propriétés du companion object.
+Les classes qui journalisent suivent les règles de génération ci-dessous.
 
 Échapper le dollar des expressions Spring dans les chaînes Kotlin ordinaires :
 utiliser par exemple `@Value("\${devops.async.core-pool-size:2}")`. Sans cet
@@ -101,11 +101,40 @@ utiliser par exemple `@Value("\${devops.async.core-pool-size:2}")`. Sans cet
 identifiants utilisés dans les annotations sont des const val dans l'object
 HealthcheckValue, afin de rester des constantes de compilation.
 
+## Loggers Java et Kotlin
+
+Sur chaque classe qui écrit une trace, placer `@Slf4j` au niveau de la classe.
+Importer `lombok.extern.slf4j.Slf4j` et utiliser le membre `log` généré par
+Lombok. Ne déclarer ni champ statique, ni propriété d'instance, ni logger
+dans un `companion object`. Le nom du logger identifie la classe annotée.
+Les [règles sur les exceptions](patterns/jvm-exceptions.md) restent applicables
+aux handlers partagés, en particulier la conservation de l'origine.
+
+- **Java** — inclure Lombok à la compilation et activer son processeur
+  d'annotations pour les sources concernées, tests compris. Voir la
+  [documentation de Lombok](https://projectlombok.org/features/log).
+- **Kotlin** — employer une version du [plugin Lombok du compilateur Kotlin](https://kotlinlang.org/docs/lombok.html#loggers)
+  qui génère `log` sur les classes Kotlin, avec la même version que le
+  compilateur. Configurer `org.jetbrains.kotlin.plugin.lombok` sous Gradle,
+  ou `kotlin-maven-lombok` et le plugin de compilation `lombok` sous Maven.
+  La dépendance Java seule ne suffit pas. Les DTO Kotlin conservent leurs
+  propriétés natives pour leurs accesseurs.
+  Les modèles ont été compilés avec Kotlin et son plugin Lombok en version
+  2.5.0. Le compilateur signale que ce plugin est expérimental. Lors du test
+  en 2.2.21, l'annotation sur une classe Kotlin ne générait pas `log`.
+  Vérifier cette capacité dans le module cible avant de reprendre les modèles.
+- **Vérification** — compiler les classes annotées et contrôler la catégorie
+  des traces. Si `log` ne se résout pas, vérifier le plugin, les versions et
+  les réglages de `lombok.config` avant l'intégration. Ne pas contourner le
+  problème en réintroduisant un logger manuel.
+
 ## CRUD et persistance Kotlin
 
 Appliquer le [contrat URL et pagination](patterns/jvm-rest-api.md) dans les deux
-langages : routes en minuscules/tirets et versionnées, verbes et statuts adaptés,
-composantes via leur parent. La pagination conserve start comme décalage exact.
+langages. Les routes sont versionnées, en minuscules avec des tirets. Chaque
+nom de ressource reste au pluriel, même pour un seul objet. Utiliser les verbes
+et statuts adaptés et passer par le parent pour les composantes. La pagination
+conserve start comme décalage exact.
 DynamicListDto utilise R : Serializable, des propriétés natives et un count Long
 pour le total filtré. Les noms de paramètres HTTP avec tirets sont liés
 explicitement aux variables Kotlin, par exemple RequestParam("contact-id")
@@ -119,7 +148,7 @@ FooReadRepository et FooEntity restent hors impl. Une classe publique seule ne
 peut pas importer le repository caché. La construction `FooConverter()` reste locale au service ; une
 propriété private val contenant ce convertisseur n'en fait pas une injection.
 
-Les Resource/Dto Kotlin utilisent leurs propriétés natives, sans Lombok.
+Les Resource/Dto Kotlin utilisent leurs propriétés et accesseurs natifs.
 Vérifier la désérialisation avec la configuration JSON du projet, notamment le
 module Jackson Kotlin lorsqu'il est utilisé. Le modèle de ressource fournit des
 valeurs null par défaut pour les champs encore absents ; le service porte les

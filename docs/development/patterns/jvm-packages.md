@@ -20,6 +20,26 @@ Le nombre de liens, leur direction et les connaissances qu'ils imposent aident
 en détail est à réexaminer. La réduction des liens reste un objectif raisonné,
 sans seuil numérique obligatoire ni interdiction des collaborations nécessaires.
 
+## Domaines communs au front et au back
+
+Avant de choisir un package métier, retrouver les écrans et les services
+clients qui consomment le contrat, même si la demande porte uniquement sur le
+back. Reprendre le même nom anglais et le même périmètre pour chaque domaine
+commun. Si le front manque, partir des contrats disponibles. Lors de son
+ajout, appliquer la [même règle côté front](frontend.md#organiser-le-code-par-domaine).
+
+Par exemple, si le catalogue alimente les missions et un annuaire autonome,
+placer `CatalogueController`, `CatalogueDto` et le service du catalogue dans
+`com.calinfo.myapp.app.catalogue`. Placer les missions dans le package frère
+`com.calinfo.myapp.app.assignment`. Pour vérifier une affectation, le domaine
+`assignment` peut appeler le contrat public de `catalogue`. Cette utilisation
+ne lui donne pas la responsabilité de gérer le catalogue.
+
+La correspondance concerne les domaines métier. Le dossier front `service/`
+regroupe un client et ses modèles. Il ne dicte pas l'organisation des classes
+JVM. Conserver les frontières de `impl`, éviter les packages sans contenu
+et documenter toute différence de périmètre justifiée près du contrat.
+
 ## Racine et noms
 
 Tous les packages applicatifs sont sous **com.calinfo.<nomapplication>**, avec
@@ -41,7 +61,14 @@ com.calinfo.myapp
 │   ├── AsyncConfig
 │   └── SchedulerConfig
 ├── common
-│   └── DynamicListDto
+│   ├── Dto
+│   ├── Resource
+│   ├── DynamicListDto
+│   └── exception
+│       ├── BusinessException
+│       ├── TechnicalException
+│       ├── ErrorException
+│       └── ApplicationSecurityException
 ├── security
 │   └── token
 │       ├── TokenService
@@ -50,6 +77,8 @@ com.calinfo.myapp
 └── app
     └── contact
         ├── ContactService
+        ├── ContactResource
+        ├── ContactNotFoundException
         ├── ContactEntity
         ├── ContactReadRepository
         ├── impl
@@ -71,6 +100,26 @@ les dépendances, sans imposer un sous-package pour chaque stéréotype.
 Le scheduler placé dans impl illustre ici un mécanisme interne. Son emplacement
 se décide au cas par cas : un scheduler utile à la compréhension de la capacité
 proposée peut être visible dans le domaine, hors impl.
+
+## Contrats transversaux
+
+Identifier d'abord les types qui peuvent servir à plusieurs domaines, même si
+un seul les utilise aujourd'hui. Rechercher leur définition dans le projet
+avant d'en créer une. Un second domaine doit pouvoir les réutiliser sans
+dépendre du métier qui en a eu besoin le premier.
+
+- Garder les deux [marqueurs de transfert](jvm-stereotypes.md) `Dto` et
+  `Resource<T>` **dans le même package partagé**, hors de `impl`. Si `Dto` est
+  dans `common`, placer aussi `Resource<T>` dans `common`. L'enveloppe
+  générique `DynamicListDto` est également commune. Les types concrets comme
+  `ContactResource` restent dans leur domaine.
+- Placer les [quatre bases d'exception](jvm-exceptions.md) dans un package
+  transversal, par exemple `common.exception`. Une spécialisation propre au
+  contact comme `ContactNotFoundException` appartient au domaine `contact`
+  et hérite de la base partagée `BusinessException`.
+
+Réutiliser le nom du domaine technique partagé du projet. Le choix de
+`common` dans l'exemple illustre cette responsabilité.
 
 ## Contrats visibles et périmètre impl
 
@@ -106,6 +155,12 @@ classe d'implémentation. La sélection du bean relève de Spring. Son suffixe
 Impl est facultatif selon le [pattern des stéréotypes](jvm-stereotypes.md) ;
 le package impl et le suffixe de classe Impl sont deux notions distinctes.
 
+Pour **tout contrat Java ou Kotlin**, déclarer les paramètres et les retours
+avec les interfaces standard qui suffisent à exprimer le besoin. Par exemple,
+exposer `List<T>` pour une liste dont l'implémentation utilise `ArrayList<T>`.
+Ainsi, changer de classe concrète ne modifie ni la signature ni ses appelants.
+Conserver les types métier précis et les signatures imposées par les bibliothèques.
+
 Le couple interface/implémentation n'est pas imposé à chaque classe. Un service
 concret public peut convenir s'il constitue explicitement le contrat exposé et
 ne dépend d'aucun impl. Un service utilisé uniquement dans un même périmètre impl
@@ -121,7 +176,10 @@ porte les données et restent accessibles pour les lectures. Cette visibilité
 n'autorise pas leur exposition directe par les contrôleurs REST, qui conservent
 leurs Resource/Dto et leurs services selon le [pattern CRUD](jvm-services.md).
 
-**Les repositories exposés hors de impl sont exclusivement de lecture.**
+**Placer les contrats de lecture hors de `impl`.** Ils sont publics et
+exclusivement dédiés à la consultation de leur entité. Pour les données
+métier relationnelles, privilégier Spring Data JPA et la dérivation par nom
+de méthode selon la [fiche des repositories](jvm-repositories.md).
 Le contrat sélectionne les opérations de consultation utiles et ne fournit ni
 save/delete, ni requête de modification, ni méthode de flush ou autre écriture.
 Vérifier aussi les méthodes héritées : nommer une interface ReadRepository ne
@@ -135,10 +193,16 @@ de persistance interne. Le repository interne peut aussi disposer de lectures ;
 ce qui compte est de ne pas publier ses capacités d'écriture.
 
 Les modèles [Java/Kotlin du skill services](../../../.agents/skills/jvm-services/SKILL.md#modèles-java-et-kotlin)
-fournissent FooReadRepository et FooWriteRepository distincts. Le premier étend
-le marqueur Repository de Spring Data et déclare findById/findAll(Pageable) ;
-le second étend JpaRepository dans impl. Ils ne s'étendent pas mutuellement,
-afin de conserver deux contrats et deux beans sans ambiguïté d'injection.
+fournissent deux contrats distincts sur le marqueur `Repository` de Spring
+Data. `FooReadRepository` déclare `findById` et `findAllByOrderByIdAsc`.
+Toute méthode paginée d'un repository Spring Data utilise l'interface
+`Pageable`, y compris les recherches filtrées. Dans l'exemple, seul le
+service connaît son adaptateur `OffsetPageable`, placé avec lui dans `impl`.
+Le contrat public reste utilisable avec toute pagination sans tri qui
+respecte le décalage et la taille demandés.
+`FooWriteRepository` déclare uniquement `save` et `delete` dans `impl`.
+Aucun des deux contrats n'hérite de recherches par exemple ou de tris libres.
+Ils ne s'étendent pas mutuellement pour conserver deux beans distincts.
 Référence : [sélection des méthodes exposées par Spring Data](https://docs.spring.io/spring-data/commons/reference/repositories/definition.html).
 
 Les contrôleurs ne consomment aucun de ces repositories : ils délèguent aux

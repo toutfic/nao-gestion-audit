@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="catalogue-portfolio-revision" author="nao">
+        <comment>La révision protège deux administrateurs éditant le même organisme depuis des sessions distinctes.</comment>
+        <addColumn tableName="audit_portfolio">
+            <column name="revision" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="changed_by" type="VARCHAR(120)"/>
+            <column name="changed_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="audit_portfolio" columnName="changed_at"/>
+            <dropColumn tableName="audit_portfolio" columnName="changed_by"/>
+            <dropColumn tableName="audit_portfolio" columnName="revision"/>
+        </rollback>
+    </changeSet>
+    <changeSet id="catalogue-assignment-name-at-receipt" author="nao">
+        <comment>Avant d'ouvrir le renommage, figer le nom connu de chaque dossier existant pour préserver les recherches et le registre historique.</comment>
+        <addColumn tableName="audit_assignment"><column name="organisation_name" type="VARCHAR(220)"/></addColumn>
+        <update tableName="audit_assignment">
+            <column name="organisation_name" valueComputed="(SELECT p.name FROM audit_portfolio p WHERE p.id = audit_assignment.organisation_id)"/>
+        </update>
+        <addNotNullConstraint tableName="audit_assignment" columnName="organisation_name" columnDataType="VARCHAR(220)"/>
+        <rollback><dropColumn tableName="audit_assignment" columnName="organisation_name"/></rollback>
+    </changeSet>
+</databaseChangeLog>

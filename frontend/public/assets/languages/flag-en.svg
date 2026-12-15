@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14" viewBox="0 0 60 42">
+  <!-- Le cadrage conserve la croix et les diagonales du drapeau britannique à petite taille. -->
+  <path fill="#163776" d="M0 0h60v42H0z"/>
+  <path stroke="#fff" stroke-width="8" d="m0 0 60 42m0-42L0 42"/>
+  <path fill="#cd293e" d="m0 0 30 21h-5L0 3.5zm60 42L30 21h5l25 17.5zM60 0 30 21v-3.5L55 0zM0 42l30-21v3.5L5 42z"/>
+  <path stroke="#fff" stroke-width="12" d="M30 0v42M0 21h60"/>
+  <path stroke="#cd293e" stroke-width="7" d="M30 0v42M0 21h60"/>
+</svg>

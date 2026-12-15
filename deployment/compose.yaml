@@ -1,0 +1,122 @@
+# Instance monohôte. Les volumes et réseaux du pilote Codespaces portent un autre nom.
+name: nao-audit
+x-database: &database
+  image: postgres:18.7-alpine
+  restart: unless-stopped
+  environment:
+    POSTGRES_DB: nao
+    POSTGRES_USER: nao
+    POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap
+    POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+  healthcheck:
+    test: ["CMD", "pg_isready", "-U", "nao", "-d", "nao"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+
+services:
+  audit-db:
+    <<: *database
+    secrets:
+      - { source: audit_bootstrap, target: bootstrap }
+      - { source: audit_password, target: runtime }
+    volumes:
+      - audit-records:/var/lib/postgresql
+      - ./init-store.sql:/docker-entrypoint-initdb.d/10-workspace.sql:ro
+    networks: [audit-store]
+  identity-db:
+    <<: *database
+    secrets:
+      - { source: identity_bootstrap, target: bootstrap }
+      - { source: identity_password, target: runtime }
+    volumes:
+      - identity-records:/var/lib/postgresql
+      - ./init-store.sql:/docker-entrypoint-initdb.d/10-workspace.sql:ro
+    networks: [identity-store]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    restart: unless-stopped
+    depends_on:
+      identity-db: { condition: service_healthy }
+    entrypoint: ["/bin/bash", "/opt/nao/start-identity.sh"]
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://identity-db:5432/nao
+      KC_DB_USERNAME: workspace
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_RELATIVE_PATH: /identity
+      KC_HOSTNAME: https://${NAO_HOST:?Set the public DNS name}/identity
+      KC_PROXY_HEADERS: xforwarded
+      KC_CACHE: local
+      NAO_PUBLIC_ORIGIN: https://${NAO_HOST:?}
+    secrets: [identity_password, oidc_secret]
+    volumes:
+      - ./start-identity.sh:/opt/nao/start-identity.sh:ro
+      - ./nao-realm.json:/opt/keycloak/data/import/nao-realm.json:ro
+      - ../codespace/keycloak/theme:/opt/keycloak/themes/nao:ro
+    networks: [identity-store, identity-api]
+  scanner:
+    # Le moteur se met à jour via freshclam. Aucun port de clamd n'est publié sur l'hôte.
+    image: ${NAO_SCANNER_IMAGE:?Select an approved official ClamAV image with signatures}
+    platform: ${NAO_SCANNER_PLATFORM:-linux/amd64}
+    restart: unless-stopped
+    volumes:
+      - signatures:/var/lib/clamav
+    networks: [scans, signature-updates]
+  app:
+    image: ${NAO_APP_IMAGE:?Set the tested application image}
+    restart: unless-stopped
+    depends_on:
+      audit-db: { condition: service_healthy }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://audit-db:5432/nao
+      SPRING_DATASOURCE_USERNAME: workspace
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SPRING_LIQUIBASE_CONTEXTS: production
+      NAO_PUBLIC_ORIGIN: https://${NAO_HOST:?}
+      NAO_OIDC_ISSUER: https://${NAO_HOST:?}/identity/realms/nao
+      NAO_OIDC_INTERNAL: http://keycloak:8080/identity/realms/nao
+      NAO_COOKIE_SECURE: "true"
+      NAO_SCAN_REQUIRED: "true"
+      NAO_SCAN_HOST: scanner
+      NAO_SCAN_PORT: "3310"
+    secrets:
+      - { source: audit_password, target: spring.datasource.password }
+      - { source: oidc_secret, target: NAO_OIDC_SECRET }
+    networks: [audit-store, app-api, identity-api, scans]
+  gateway:
+    image: nginx:1.30.9-alpine
+    restart: unless-stopped
+    depends_on: [app, keycloak]
+    ports: ["${NAO_BIND_ADDRESS:-127.0.0.1}:${NAO_HTTPS_PORT:-443}:8443"]
+    environment:
+      NAO_HOST: ${NAO_HOST:?}
+      NGINX_ENVSUBST_FILTER: "^NAO_HOST$"
+    secrets: [tls_key, tls_chain]
+    volumes:
+      - ./gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
+    networks: [edge, app-api, identity-api]
+
+networks:
+  edge: {}
+  signature-updates: {}
+  identity-api: { internal: true }
+  app-api: { internal: true }
+  identity-store: { internal: true }
+  audit-store: { internal: true }
+  scans: { internal: true }
+volumes:
+  identity-records: {}
+  audit-records: {}
+  signatures: {}
+secrets:
+  # Les chemins seuls figurent dans Compose, les valeurs appartiennent au coffre du site.
+  audit_bootstrap: { file: "${NAO_SITE_DIR:?Supply the absolute secret directory}/audit-bootstrap" }
+  identity_bootstrap: { file: "${NAO_SITE_DIR:?}/identity-bootstrap" }
+  audit_password: { file: "${NAO_SITE_DIR:?}/audit-password" }
+  identity_password: { file: "${NAO_SITE_DIR:?}/identity-password" }
+  oidc_secret: { file: "${NAO_SITE_DIR:?}/oidc-secret" }
+  tls_key: { file: "${NAO_SITE_DIR:?}/tls.key" }
+  tls_chain: { file: "${NAO_SITE_DIR:?}/tls-chain.pem" }

@@ -43,11 +43,15 @@ composants compatibles ; ne pas déclarer une seconde configuration concurrente.
   depuis le corps exécuté par le worker, tout en conservant Future<Boolean>
   dans la signature publique. Une exception technique doit rester observable
   à travers le Future ; ne pas la convertir systématiquement en false.
+- Tracer en [DEBUG](../../../docs/development/patterns/jvm-logging.md) les
+  choix utiles au diagnostic et le résultat métier avec le nom de l'opération.
+  Distinguer un résultat négatif d'un échec sans exposer le contenu de la demande.
 - Injecter BackgroundExecutionService selon le modèle et remplacer
   __EXCEPTION_PACKAGE__ par le domaine commun intégré et __TASK_OPERATION__ par
   le nom de l'opération. Son execute s'effectue sur le thread Async courant,
-  journalise l'échec centralement avant son stockage dans le Future puis le
-  propage. Un Future ignoré ne doit pas rendre la panne silencieuse. Ne pas
+  journalise l'échec avec son logger, le nom de l'opération et l'origine de
+  l'exception, puis le propage vers le Future. Un Future ignoré ne doit pas
+  rendre la panne silencieuse. Ne pas
   ajouter un catch local autour de chaque méthode ni utiliser l'uncaught handler
   des méthodes void pour prétendre couvrir les retours Future.
 - Définir ou adapter la configuration [Java](assets/AsyncConfiguration.java.template)

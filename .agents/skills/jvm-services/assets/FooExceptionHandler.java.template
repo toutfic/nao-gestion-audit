@@ -1,9 +1,11 @@
 package __PACKAGE__.impl;
 
-import __PACKAGE__.FooApiController;
+import __PACKAGE__.FooController;
 import __PACKAGE__.FooNotFoundException;
-import __EXCEPTION_PACKAGE__.ErrorApiDto;
-import __EXCEPTION_PACKAGE__.ExceptionLogService;
+import __EXCEPTION_PACKAGE__.ErrorDto;
+import __EXCEPTION_PACKAGE__.ExceptionOriginResolver;
+import __EXCEPTION_PACKAGE__.ExceptionReportRegistry;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -19,20 +21,24 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * Le client traduit ; aucun MessageSource ou message humain ne compose ce contrat.
  * Sa découverte par Spring évite toute dépendance du contrôleur public vers impl.
  */
-@RestControllerAdvice(assignableTypes = FooApiController.class)
+@Slf4j
+@RestControllerAdvice(assignableTypes = FooController.class)
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class FooExceptionHandler {
 
-    private final ExceptionLogService exceptionLogService;
+    private final ExceptionReportRegistry reports;
 
-    public FooExceptionHandler(ExceptionLogService exceptionLogService) {
-        this.exceptionLogService = exceptionLogService;
+    public FooExceptionHandler(ExceptionReportRegistry reports) {
+        this.reports = reports;
     }
 
     @ExceptionHandler(FooNotFoundException.class)
-    public ResponseEntity<ErrorApiDto> handleNotFound(FooNotFoundException exception) {
-        exceptionLogService.handled("Ressource Foo absente [code=" + exception.getCode() + "]", exception);
+    public ResponseEntity<ErrorDto> handleNotFound(FooNotFoundException exception) {
+        if (log.isDebugEnabled() && reports.isUnreported(exception)) {
+            log.debug("{} [exceptionOrigin={}]", "Ressource Foo absente [code=" + exception.getCode() + "]",
+                    ExceptionOriginResolver.resolve(exception), exception);
+        }
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new ErrorApiDto(exception.getCode(), exception.getArguments()));
+                .body(new ErrorDto(exception.getCode(), exception.getArguments()));
     }
 }

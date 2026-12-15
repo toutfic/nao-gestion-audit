@@ -1,9 +1,11 @@
 package __EXCEPTION_PACKAGE__.impl
 
 import __EXCEPTION_PACKAGE__.BackgroundExecutionService
-import __EXCEPTION_PACKAGE__.ExceptionLogService
+import __EXCEPTION_PACKAGE__.ExceptionOriginResolver
+import __EXCEPTION_PACKAGE__.ExceptionReportRegistry
 import __EXCEPTION_PACKAGE__.TechnicalException
 import java.util.concurrent.Callable
+import lombok.extern.slf4j.Slf4j
 import org.springframework.stereotype.Service
 
 /**
@@ -12,9 +14,10 @@ import org.springframework.stereotype.Service
  * avec sa cause. L'interruption est restaurée avant propagation. Les Error de
  * la JVM ne sont pas capturées. operation est un nom technique de traitement.
  */
+@Slf4j
 @Service
 class BackgroundExecutionServiceImpl(
-    private val exceptionLogService: ExceptionLogService,
+    private val reports: ExceptionReportRegistry,
 ) : BackgroundExecutionService {
 
     override fun <T> execute(operation: String, task: Callable<T>): T =
@@ -23,7 +26,10 @@ class BackgroundExecutionServiceImpl(
         } catch (exception: Exception) {
             if (exception is InterruptedException) Thread.currentThread().interrupt()
             val message = "Échec du traitement de fond : $operation"
-            exceptionLogService.failed(message, exception)
+            if (log.isErrorEnabled && reports.claimFailure(exception)) {
+                log.error("{} [exceptionOrigin={}]", message,
+                    ExceptionOriginResolver.resolve(exception), exception)
+            }
             if (exception is RuntimeException) throw exception
             throw TechnicalException(message, exception)
         }

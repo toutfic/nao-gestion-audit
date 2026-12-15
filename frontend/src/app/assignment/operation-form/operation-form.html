@@ -1,0 +1,156 @@
+<dialog #dialog aria-labelledby="op-title" (cancel)="dismiss($event)">
+  <form class="dialog-content" (ngSubmit)="submit()">
+    <header class="dialog-heading">
+      <div>
+        @if (assignment(); as a) {
+          <p class="mono">{{ a.reference }}</p>
+        }
+        <h2 id="op-title">{{ label(operation().code) }}</h2>
+        @if (documentName) { <p>{{ documentName }}</p> }
+      </div>
+      <button type="button" class="icon" [disabled]="busy()" (click)="dismiss()" [attr.aria-label]="t.close">
+        ×
+      </button>
+    </header>
+    <div class="form-body">
+      @if (operation().code === 'REGISTER_STATEMENT') {
+        <p class="muted">{{ t.receiptInfo }}</p>
+        <label
+          >{{ t.organisation
+          }}<select name="organisation" required [(ngModel)]="organisationId">
+            <option value="">{{ t.choose }}</option>
+            @for (org of catalogue().organisations; track org.id) {
+              <option [value]="org.id">{{ org.name }}</option>
+            }
+          </select></label
+        >
+        <label
+          >{{ t.period
+          }}<input name="period" required maxlength="80" [placeholder]="t.periodHint" [(ngModel)]="period"
+        /></label>
+        @if (fieldsLoading()) { <p role="status">{{ t.loading }}</p> }
+        @if (receiptSchema(); as schema) {
+          @for (field of schema.fields; track field.key) {
+            <label>{{ field.label }} <small>{{ field.required ? t.requiredField : t.optionalField }}</small>
+              @if (field.type === 'CHOICE') {
+                <select [name]="'field-' + field.key" [required]="field.required" [(ngModel)]="receiptValues[field.key]">
+                  <option value="">{{ t.choose }}</option>
+                  @for (choice of field.choices; track choice) { <option [value]="choice">{{ choice }}</option> }
+                </select>
+              } @else {
+                <input [name]="'field-' + field.key" [required]="field.required" maxlength="320" [(ngModel)]="receiptValues[field.key]" />
+              }
+            </label>
+          }
+        }
+        @if (!fieldsLoading() && (!receiptSchema() || fieldsStale())) {
+          <button class="button secondary" type="button" (click)="loadFields()">{{ t.reloadFields }}</button>
+        }
+      }
+      @if (operation().code === 'ASSIGN_TEAM') {
+        <label
+          >{{ t.leader
+          }}<select name="leader" required [(ngModel)]="leader">
+            <option value="">{{ t.choose }}</option>
+            @for (p of people('TEAM_LEADER'); track p.id) {
+              <option [value]="p.id">{{ p.name }}</option>
+            }
+          </select></label
+        >
+        <fieldset>
+          <legend>{{ t.auditors }}</legend>
+          @for (p of people('AUDITOR'); track p.id) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                #choice
+                [checked]="auditors.includes(p.id)"
+                (change)="toggle(p.id, choice.checked)"
+              />{{ p.name }}</label
+            >
+          }
+        </fieldset>
+      }
+      @if (textFields[operation().code]; as title) {
+        @if (operation().code === 'ANSWER_REQUEST') {
+          <p class="muted">{{ t.requestFirst }}</p>
+        }
+        <label
+          >{{ t[title]
+          }}<textarea
+            name="text"
+            required
+            rows="5"
+            [maxlength]="limits[operation().code]"
+            [(ngModel)]="text"
+          ></textarea>
+        </label>
+      }
+      @if (operation().code === 'UPLOAD_DELIVERABLE' && !operation().documentId) {
+        <label
+          >{{ t.fileKind
+          }}<select name="kind" [(ngModel)]="kind">
+            <option value="AUDIT_REPORT">{{ label('AUDIT_REPORT') }}</option>
+            <option value="MANAGEMENT_LETTER">{{ label('MANAGEMENT_LETTER') }}</option>
+            @if (assignment()?.ministry) {
+              <option value="MINISTRY_REFERENCE">{{ label('MINISTRY_REFERENCE') }}</option>
+            }
+          </select></label
+        >
+      }
+      @if (operation().code === 'UPLOAD_EVIDENCE' && !operation().requestId) {
+        <label
+          >{{ t.request
+          }}<select name="requestId" [(ngModel)]="requestId">
+            <option value="">{{ t.noRequest }}</option>
+            @for (r of assignment()?.requests ?? []; track r.id) {
+              <option [value]="r.id">{{ r.question }}</option>
+            }
+          </select></label
+        >
+      }
+      @if (
+        operation().code === 'REGISTER_STATEMENT' ||
+        operation().code === 'UPLOAD_EVIDENCE' ||
+        operation().code === 'UPLOAD_DELIVERABLE'
+      ) {
+        @if (operation().documentId) {
+          <p>{{ t.fileExists }}</p>
+        }
+        <label class="attachment">
+          <span class="attachment-control">
+            <input type="file" required [accept]="accept" (change)="selectFile($event)"
+              [attr.aria-label]="t.file" aria-describedby="attachment-types" />
+            <span class="button secondary" aria-hidden="true">{{ t.file }}</span>
+            <span class="attachment-name" aria-hidden="true">{{ file?.name || t.noFileChosen }}</span>
+          </span>
+          <small id="attachment-types">{{ t.allowedFiles }}</small>
+        </label>
+      }
+      @if (
+        [
+          'SUBMIT_PLAN',
+          'APPROVE_PLAN',
+          'CLOSE',
+          'COMPLETE_FIELDWORK',
+          'FILE_REGISTRY',
+          'ISSUE_DOCUMENT',
+          'SUBMIT_DOCUMENT',
+          'APPROVE_DOCUMENT',
+        ].includes(operation().code)
+      ) {
+        <p>{{ t.actionConfirm }}</p>
+      }
+      @if (error.text(); as problem) {
+        <p class="inline-error" role="alert">{{ problem }}</p>
+      }
+    </div>
+    <footer class="dialog-footer">
+      <button class="button secondary" type="button" [disabled]="busy()" (click)="dismiss()">
+        {{ t.cancel }}</button
+      ><button class="button primary" type="submit" [disabled]="busy() || (operation().code === 'REGISTER_STATEMENT' && (fieldsLoading() || fieldsStale() || !receiptSchema()))">
+        {{ busy() ? t.working : t.confirm }}
+      </button>
+    </footer>
+  </form>
+</dialog>

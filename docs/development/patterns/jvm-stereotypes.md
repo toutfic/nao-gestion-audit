@@ -42,7 +42,7 @@ fixes ; ils ne deviennent pas DtoDto ou ResourceResource.
 | Helper | Helper | ExportHelper | Aide un traitement au moyen d'une instance, éventuellement avec un état propre à celle-ci. |
 | Utilitaire | Utils | TextUtils | Regroupe des propriétés et méthodes statiques/partagées, sans état propre à chaque usage. |
 | Contrôleur | Controller | InvoiceController | Reçoit l'entrée typée et délègue au service, sans intelligence métier, transaction ou repository. |
-| Repository | Repository | InvoiceRepository | Encapsule l'accès aux objets ou données persistés. |
+| Repository | Repository | InvoiceReadRepository | Manipule une entité de référence selon les [règles de persistance](jvm-repositories.md). |
 | Service | Service | InvoiceService | Porte les règles et l'orchestration métier ; ses transactions dépendent des opérations. |
 | Configuration | Config | CacheConfig | Assemble et configure les composants. Le suffixe Configuration déjà employé dans le dépôt reste reconnu pour l'existant. |
 | Composant générique | Component | RoutingComponent | Composant dont le rôle réel est générique et ne correspond pas à un stéréotype plus précis. Une annotation Component seule ne suffit pas à choisir ce suffixe. |
@@ -100,6 +100,19 @@ automatiquement à toute classe déclarant une interface, notamment un marqueur
 Dto ou Resource. Lorsqu'il est retenu, ne pas remplacer le stéréotype par Impl
 et ne pas imposer un renommage vers DefaultFooService pour l'éviter. Vérifier
 les usages et les conventions du projet avant de renommer un type existant.
+
+## Emplacement des contrats partagés en Java et Kotlin
+
+Placer les deux interfaces `Dto` et `Resource<T>` **dans le même package
+transversal**, par exemple `com.calinfo.myapp.common`. Si `Dto` y existe déjà,
+y placer aussi `Resource<T>`. Réutiliser ces contrats dans tous les domaines.
+L'enveloppe générique `DynamicListDto` les rejoint. Les types concrets comme
+`InvoiceDto` et `InvoiceResource` restent dans leur domaine métier.
+
+Les [bases d'exception](jvm-exceptions.md), dont `BusinessException`, relèvent
+elles aussi du socle commun, par exemple `common.exception`. Seules leurs
+spécialisations propres à un domaine y sont définies. Voir les
+[règles de placement](jvm-packages.md).
 
 ## Marqueurs corrigés en Java
 
@@ -174,7 +187,7 @@ du cycle de vie métier ; le contrat ne force pas une valeur fictive pour une
 ressource en cours de création. Le contrôle d'un identifiant requis à l'exposition
 appartient aux règles et à la validation du projet.
 
-Kotlin emploie ses propriétés et accesseurs natifs, **sans Lombok**. Une data
+Pour les accesseurs des DTO, Kotlin utilise ses propriétés natives. Une data
 class peut convenir à un DTO Kotlin selon sa sémantique ; l'interdiction de
 Lombok Data en Java n'interdit pas la syntaxe data class de Kotlin. Ne pas
 générer automatiquement des comportements incompatibles avec les données portées.
@@ -212,8 +225,8 @@ de cette adresse selon le SI. Les noms de code restent en anglais :
 
 | Contexte métier | Qualification d'Adresse | Nommage de la représentation | Relation conceptuelle illustrée |
 | --- | --- | --- | --- |
-| L'adresse est gérée pour elle-même, avec son cycle de vie propre ; c'est notamment pertinent dans un SI postal | Ressource autonome dans ce modèle | AddressResource, ou AddressApiResource si exposée dans l'API documentée | Agrégation : l'adresse est considérée comme une ressource distincte. |
-| L'adresse constitue une information de la Personne et suit son cycle de vie, sans autonomie métier dans ce SI | Composante de la Personne | AddressDto, ou AddressApiDto, si elle est représentée comme objet de transfert ; sinon un nom métier tel que Address | Composition : l'adresse est une composante du parent. |
+| L'adresse est gérée pour elle-même, avec son cycle de vie propre ; c'est notamment pertinent dans un SI postal | Ressource autonome dans ce modèle | AddressResource, ou AddressApiResource pour un contrat externe | Agrégation : l'adresse est considérée comme une ressource distincte. |
+| L'adresse constitue une information de la Personne et suit son cycle de vie, sans autonomie métier dans ce SI | Composante de la Personne | AddressDto, ou AddressApiDto pour un contrat externe, si elle est représentée comme objet de transfert ; sinon un nom métier tel que Address | Composition : l'adresse est une composante du parent. |
 
 Dans le deuxième cas, une PersonResource ou PersonApiResource peut contenir
 cette représentation d'adresse sans lui inventer un identifiant de ressource.
@@ -263,12 +276,25 @@ ressource/identité est également décrit par
 
 ## Frontière des API exposées
 
-Pour les URLs exposées et documentées par Swagger/OpenAPI ou Redoc, le nom est
-**base métier + Api + stéréotype** pour les types qui jouent réellement un rôle
-à cette frontière. Cette règle de nommage n'impose pas de créer toutes ces
-classes, notamment un ApiService. Vérifier le périmètre de documentation ou le
-contrat exposé du projet ; le seul fait d'avoir un chemin contenant api ne
-détermine pas tous les rôles de ses objets.
+Avant de nommer les types, identifier **qui dépend du contrat HTTP** et qui
+maîtrise le déploiement des clients. Une intégration destinée à une application
+tierce que l'équipe ne contrôle pas engage la compatibilité de ce contrat.
+C'est ce besoin d'exposition qui justifie le marqueur `Api`.
+
+| Consommateur | Route | Noms |
+| --- | --- | --- |
+| Front de l'application, même avec une documentation Swagger ou ReDoc | `/api/v1/invoices` | `InvoiceController`, `InvoiceResource`, `InvoiceFilterDto`, `InvoiceService` |
+| Application partenaire dépendant d'un contrat publié | `/api/v1/exposed/invoices` | `InvoiceApiController`, `InvoiceApiResource`, `InvoiceFilterApiDto`, éventuellement `InvoiceApiService` |
+
+Ni le préfixe `/api`, ni une annotation Spring, ni une documentation OpenAPI,
+ni le mode de déploiement ne prouvent cette exposition. Pour un nouvel écran
+sans contrat tiers identifié, conserver les noms internes et la route interne.
+Si les deux usages coexistent, isoler le contrat publié du modèle du front afin
+qu'une évolution de l'écran ne change pas le contrat partenaire. Le service
+métier peut être partagé.
+
+Pour les types propres au contrat externe, former le nom avec
+**base métier + Api + stéréotype**. N'introduire que les rôles nécessaires.
 
 | Objet de la frontière exposée | Exemple |
 | --- | --- |

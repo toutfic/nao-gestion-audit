@@ -9,8 +9,25 @@ captures fournies sont consignés ici ; leurs fichiers temporaires ne sont pas
 nécessaires dans un projet qui reprend ce template.
 
 Les chemins et noms de paramètres définis par l'application sont en
-**minuscules**, en anglais, avec des **tirets entre les mots**. Employer des noms
-de ressources au pluriel pour les collections, par exemple alerts-credit.
+**minuscules**, en anglais, avec des **tirets entre les mots**.
+
+**Dans une URL, chaque nom de ressource est toujours au pluriel.** Cette règle
+vaut pour tous les verbes HTTP, en interne comme sur les routes `exposed`,
+même si l'opération concerne un seul objet. Conserver le pluriel à chaque
+niveau d'un chemin imbriqué, y compris pour une composante.
+
+| Cible | URL |
+| --- | --- |
+| Collection | `/api/v1/contacts` |
+| Un contact | `/api/v1/contacts/{id}` |
+| Une adresse d'un contact | `/api/v1/contacts/{contact-id}/addresses/{address-id}` |
+| Utilisateur courant | `/api/v1/users/current` |
+| Un contact du contrat externe | `/api/v1/exposed/contacts/{id}` |
+
+Le pluriel porte sur le nom de la ressource. Les identifiants, les paramètres
+comme `contact-id` et les segments comme `exposed` ou `current` gardent leur
+forme. La classe qui représente un contact conserve le nom `ContactResource`.
+
 Ne pas placer de nom de classe, espace, underscore ou camelCase dans le chemin.
 Cette convention concerne les éléments du contrat : elle ne demande pas de
 modifier la casse des identifiants opaques, valeurs de filtres ou données fournis
@@ -30,12 +47,41 @@ accepter un paramètre ignoré et appeler cela du versionnement. Les liens
 produits, dont Location, conservent la version choisie. Ne pas maintenir deux
 variantes simultanées sans besoin de compatibilité.
 
-Le nom de ressource de l'exemple est **AlertCreditResource**. À une frontière
-documentée par Swagger/OpenAPI ou Redoc, appliquer la convention existante :
-AlertCreditApiResource et AlertCreditApiController. La forme du chemin ne change
-pas et Api ne se propage pas au moteur. Le segment private éventuellement déjà
-employé se place de façon cohérente, par exemple /api/v1/private/foos ; il
-n'installe pas à lui seul une règle de sécurité.
+## Distinguer le front de l'application des intégrations externes
+
+Identifier les consommateurs avant de fixer la route et les
+[noms des types](jvm-stereotypes.md#frontière-des-api-exposées).
+
+| Destination | Mapping de classe en Java et Kotlin | Représentation |
+| --- | --- | --- |
+| Front maîtrisé par l'équipe | `@RequestMapping("/api/v1/alerts-credit")` sur `AlertCreditController` | `AlertCreditResource` |
+| Contrat publié pour des applications tierces hors de notre contrôle | `@RequestMapping("/api/v1/exposed/alerts-credit")` sur `AlertCreditApiController` | `AlertCreditApiResource` |
+
+Réserver le segment littéral **`exposed`** aux routes externes et l'inclure
+dans chacune d'elles. Le placer après la version, avant la collection. Avec
+la version en paramètre, utiliser `/api/exposed/alerts-credit?version=1`.
+Le segment permet de cibler les routes publiées. Les contrôles d'accès restent
+nécessaires. Une documentation Swagger, OpenAPI ou ReDoc du front ne justifie
+ni ce segment ni le marqueur `Api`. Sans demande d'intégration externe, ne pas
+créer de deuxième route. Conserver le segment interne `private` si le projet
+l'utilise déjà.
+
+## Déclarer la collection une seule fois
+
+Par défaut, mettre le chemin commun **jusqu'au nom de la ressource inclus**
+sur la classe via `@RequestMapping`. Pour `/api/v1/contacts`, les méthodes
+portent uniquement le verbe et l'éventuel chemin relatif.
+
+| Opération | Annotation de méthode |
+| --- | --- |
+| Liste et création | `@GetMapping` et `@PostMapping` |
+| Lecture, mise à jour et suppression | `@GetMapping("/{id}")`, `@PutMapping("/{id}")`, `@DeleteMapping("/{id}")` |
+| Liste des adresses composantes | `@GetMapping("/{contact-id}/addresses")` |
+
+Appliquer la même règle aux routes externes. Éviter une classe limitée à
+`/api/v1` qui répète `/contacts` sur chaque méthode. Si un contrat particulier
+impose plusieurs chemins sans racine de ressource commune, documenter cette
+exception près du contrôleur. Vérifier les URL finales, dont `Location`.
 
 Les exemples Contact/Adresse ci-dessous comportent tous /api/v1, y compris ceux
 qui étaient abrégés en /api dans la demande. Préserver les contrats déjà publiés
@@ -88,7 +134,7 @@ La gestion de sécurité existante produit les 401/403 ; ne pas la recopier dans
 les méthodes CRUD. Les ExceptionHandler traduisent les erreurs connues sans
 intercepter indistinctement toute exception comme une erreur de validation.
 Suivre le [pattern des exceptions](jvm-exceptions.md) pour les bases RuntimeException,
-codes traduisibles et logs. Le modèle ErrorApiDto expose code et arguments publics, pour traduction cliente,
+codes traduisibles et logs. Pour le front, ErrorDto fournit code et arguments publics pour traduction cliente,
 sans Throwable ni détail technique ; un handler de domaine peut préciser un
 statut avant le fallback global, sans catch dans le contrôleur.
 Les statuts du tableau ne sont pas un catalogue exhaustif qui obligerait à
@@ -98,7 +144,7 @@ remplacer un code plus précis déjà nécessaire au contrat.
 
 Si l'adresse n'a pas de cycle de vie propre dans ce SI et disparaît avec le
 contact, elle est une **composante**. Sa représentation de transfert est
-AddressDto, ou AddressApiDto à la frontière documentée. Elle ne devient pas
+AddressDto, ou AddressApiDto pour un contrat externe. Elle ne devient pas
 Resource du seul fait qu'une route permet de la désigner.
 
 | Opération | Route |
@@ -125,7 +171,7 @@ identifiants et les objets typés au service, hors transaction.
 
 Si l'adresse peut exister indépendamment d'un contact et possède son cycle de
 vie métier, elle est une **Resource** : AddressResource, ou AddressApiResource
-dans une API documentée. Son accès principal permet sa gestion autonome :
+dans un contrat externe. Son accès principal permet sa gestion autonome :
 
 | Opération | Route |
 | --- | --- |
@@ -177,7 +223,7 @@ Les modèles [Java](../../../.agents/skills/jvm-services/assets/DynamicListDto.j
 et [Kotlin](../../../.agents/skills/jvm-services/assets/DynamicListDto.kt.template)
 réalisent le contrat `R extends Serializable` / `R : Serializable` et le marqueur
 Dto. Java utilise Getter/Setter Lombok sans Data ; Kotlin ses propriétés natives.
-Exemples de signatures, à adapter à la frontière documentée :
+Exemples de signatures pour le front de l'application :
 
 ```java
 /** Liste les contacts autorisés ; start est un décalage et count précède la pagination. */
@@ -205,13 +251,22 @@ ne force pas les éléments à devenir Resource.
 - Le modèle utilise start=0, limit=50 et un maximum de 200 ; ces valeurs
   illustratives sont à régler selon les capacités et conventions du projet.
   Une valeur hors bornes est rejetée en 400, pas convertie en liste illimitée.
-- Appliquer la limite au stockage et un tri déterministe avec clé unique de
-  départage, par exemple id ASC. Ne pas tout charger puis découper en mémoire.
-- start=3 et limit=2 demandent exactement les éléments aux positions 3 et 4.
-  Ne pas arrondir start/limit pour fabriquer PageRequest : cela change le lot.
+- Appliquer la limite au stockage. Pour chaque liste, grille ou recherche
+  filtrée, le [repository](jvm-repositories.md) fixe l'ordre métier attendu
+  et une clé unique de départage pour stabiliser les pages.
+  Les paramètres HTTP peuvent fournir les valeurs de critères explicites.
+  Le service choisit la méthode adaptée sans transmettre de prédicat, de
+  filtre opaque ou d'ordre de tri. Ne pas tout charger puis découper en mémoire.
+- Le contrôleur transmet `start` et `limit` au service. Ne jamais propager un
+  `Pageable` HTTP brut au repository. Le service valide ces deux valeurs et
+  construit une pagination sans tri pour le paramètre Spring Data `Pageable`.
+- `start=3` et `limit=2` demandent exactement les éléments aux positions 3 et 4.
+  `PageRequest.of(start / limit, limit)` convient uniquement si `start % limit == 0`.
+  Dans cet exemple, la division entière ferait débuter le lot à la position 2.
   L'[adaptateur Java](../../../.agents/skills/jvm-services/assets/OffsetPageable.java.template)
   et son [équivalent Kotlin](../../../.agents/skills/jvm-services/assets/OffsetPageable.kt.template)
-  conservent le décalage exact pour l'exemple Spring Data JPA.
+  implémentent `Pageable` dans le package interne du service et conservent le
+  décalage exact. Le tri par identifiant croissant est propre à l'exemple Foo.
 - count est le total filtré et autorisé, pas data.size, le nombre de pages ou
   le total de toute la base. Si start dépasse les résultats, data=[] et count
   reste ce total. Sans aucun résultat correspondant, data=[] et count=0.
@@ -224,7 +279,9 @@ Référence : [PageRequest attend un numéro de page, pas un offset](https://doc
 
 ## Vérification
 
-Vérifier version, minuscules, tirets, verbes et cohérence des routes comparables.
+Vérifier le pluriel de chaque nom de ressource dans l'URL finale et dans
+`Location`, même pour un objet unique. Contrôler la version, les minuscules,
+les tirets, les verbes et la cohérence des routes comparables.
 Tester les statuts et les corps réellement rendus, la création 201/Location,
 les listes vides, les bornes, un start non aligné et le comptage filtré.
 Pour une composante, vérifier qu'un identifiant d'un autre parent n'est pas

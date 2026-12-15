@@ -1,4 +1,4 @@
-package __MODEL_PACKAGE__;
+package __MARKER_PACKAGE__;
 
 /**
  * Porte l'identité typée d'un concept reconnu comme ressource par le modèle métier.

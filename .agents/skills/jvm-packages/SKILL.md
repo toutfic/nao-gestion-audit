@@ -1,7 +1,7 @@
 ---
 name: jvm-packages
 description: >-
-  Choisir les packages et domaines d'un développement Java/Kotlin, organiser
+  Choisir les packages Java/Kotlin, aligner les domaines métier avec le front, organiser
   récursivement contrats et impl, placer entités/repositories/configurations,
   ou réduire les dépendances entre domaines sous com.calinfo.nomapplication.
   À utiliser avant de créer ou déplacer un type ou d'ajouter une dépendance.
@@ -19,19 +19,31 @@ connaissance des autres packages et sans parcourir ses détails impl.
 1. Identifier le langage et la racine com.calinfo.nomapplication existante.
    Les noms des packages sont anglais et en minuscules. Repérer les domaines
    métier et techniques, leurs contrats et leurs dépendances réelles.
+   Vérifier les [domaines communs au front et au back](../../../docs/development/patterns/jvm-packages.md#domaines-communs-au-front-et-au-back)
+   en remontant du contrôleur au client disponible. Comparer nom et périmètre
+   avant de rattacher une fonctionnalité à un domaine qui la consomme.
 2. Choisir un domaine cohérent. La même logique peut se répéter dans tout
    sous-ensemble, y compris hors app et dans les domaines techniques. Ne pas
    créer des packages vides, une couche globale par stéréotype ou un sous-package
    supplémentaire sans gain de compréhension et de cohésion.
+   Rechercher les [contrats transversaux](../../../docs/development/patterns/jvm-packages.md#contrats-transversaux).
+   Regrouper `Dto` et `Resource<T>` dans le même package partagé. Les quatre
+   bases d'exception, dont `BusinessException`, sont également communes.
+   Seules les spécialisations métier appartiennent au domaine concerné.
 3. Placer les contrats utiles hors de impl et les détails dans le périmètre
    impl approprié. Chaque frontière s'applique aussi au parent et aux frères.
    Une classe ne consomme pas le contenu d'un périmètre impl auquel elle est
    extérieure, même si son propre package porte aussi le nom impl.
    Injecter l'interface publique d'un service caché, pas son implémentation.
-4. Garder les Entity hors impl et exposer uniquement la lecture dans les
-   repositories publics. Les repositories permettant l'écriture restent dans
-   impl et sont utilisés par les services internes. Vérifier l'héritage des
-   méthodes ; readOnly ou le nom ReadRepository ne retire pas save/delete.
+4. Pour tout accès métier aux données, lire la [fiche des repositories](../../../docs/development/patterns/jvm-repositories.md).
+   Identifier l'entité manipulée. Placer l'entité et son contrat public de
+   lecture hors de `impl`. Garder le repository d'écriture dans `impl`, appelé
+   par le service. Contrôler les méthodes héritées des deux contrats pour
+   éviter d'exposer des filtres ou des tris libres. Garder tous les types des
+   signatures publiques hors de `impl`. Pour chaque contrat, préférer les
+   interfaces standard adaptées aux paramètres et aux retours. Toute méthode
+   paginée d'un repository Spring Data accepte `Pageable`. L'adaptateur `OffsetPageable`
+   reste dans `impl` avec le service qui le construit.
 5. Favoriser une config globale lisible. Vérifier les scans Spring sans importer
    les classes cachées depuis une configuration extérieure ; un assemblage qui
    nomme les détails internes reste dans leur propre périmètre impl.
@@ -66,7 +78,9 @@ les open nécessaires aux proxys selon le [guide Kotlin](../../../docs/developme
 
 ## Relire et vérifier
 
-Documenter le rôle et les collaborations en français. Examiner signatures,
+[Documenter en français](../../../docs/development/documentation.md) le rôle
+et la raison des collaborations importantes aux deux extrémités. Vérifier
+qu'on retrouve les contrats liés sans importer de type interne. Examiner signatures,
 injections, héritage et références qualifiées en plus des imports. Un autre
 package doit comprendre et utiliser la capacité sans dépendre de impl ni de
 l'ensemble de l'application. Compiler et vérifier les comportements concernés

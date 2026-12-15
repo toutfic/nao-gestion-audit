@@ -1,0 +1,293 @@
+{
+  "realm": "nao",
+  "enabled": true,
+  "displayName": "National Audit Office",
+  "displayNameHtml": "National Audit Office",
+  "loginTheme": "nao",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "fr"],
+  "defaultLocale": "en",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 6,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 600,
+  "sslRequired": "external",
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "REGISTRY"
+      },
+      {
+        "name": "DIVISION_HEAD"
+      },
+      {
+        "name": "TEAM_LEADER"
+      },
+      {
+        "name": "AUDITOR"
+      },
+      {
+        "name": "COMMITTEE"
+      },
+      {
+        "name": "AUDITEE"
+      },
+      {
+        "name": "ADMIN"
+      }
+    ]
+  },
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"username\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"email\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"firstName\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"lastName\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"division\",\"displayName\":\"division\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"organisation\",\"displayName\":\"organisation\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false}]}"
+          ]
+        }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "nao-app",
+      "name": "Audit Workspace",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${NAO_OIDC_SECRET}",
+      "enabled": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "${NAO_PUBLIC_ORIGIN}/login/oauth2/code/nao"
+      ],
+      "webOrigins": [
+        "${NAO_PUBLIC_ORIGIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${NAO_PUBLIC_ORIGIN}/"
+      },
+      "defaultClientScopes": [
+        "profile",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "Application roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "division",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "division",
+            "claim.name": "division",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "organisation",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "organisation",
+            "claim.name": "organisation",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "registry",
+      "firstName": "Éric",
+      "lastName": "Lamarque",
+      "email": "registry@example.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "division": [
+          "North"
+        ]
+      },
+      "realmRoles": [
+        "REGISTRY"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${NAO_REGISTRY_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "division-head",
+      "firstName": "Amira",
+      "lastName": "Perrier",
+      "email": "division-head@example.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "division": [
+          "North"
+        ]
+      },
+      "realmRoles": [
+        "DIVISION_HEAD"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${NAO_DIVISION_HEAD_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "team-leader",
+      "firstName": "Ravi",
+      "lastName": "Sorel",
+      "email": "team-leader@example.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "division": [
+          "North"
+        ]
+      },
+      "realmRoles": [
+        "TEAM_LEADER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${NAO_TEAM_LEADER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "auditor",
+      "firstName": "Léa",
+      "lastName": "Rivière",
+      "email": "auditor@example.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "division": [
+          "North"
+        ]
+      },
+      "realmRoles": [
+        "AUDITOR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${NAO_AUDITOR_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "committee",
+      "firstName": "Sonia",
+      "lastName": "Morel",
+      "email": "committee@example.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "division": [
+          "North"
+        ]
+      },
+      "realmRoles": [
+        "COMMITTEE"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${NAO_COMMITTEE_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "auditee",
+      "firstName": "Maya",
+      "lastName": "Delorme",
+      "email": "auditee@example.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "organisation": [
+          "laguna"
+        ]
+      },
+      "realmRoles": [
+        "AUDITEE"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${NAO_AUDITEE_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "admin",
+      "firstName": "Noé",
+      "lastName": "André",
+      "email": "admin@example.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "division": [
+          "North"
+        ]
+      },
+      "realmRoles": [
+        "ADMIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${NAO_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

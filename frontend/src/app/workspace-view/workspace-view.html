@@ -1,0 +1,145 @@
+<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()">{{ t.skip }}</a>
+<header class="mast">
+  <div class="mast-inner">
+    <a class="brand" href="#/dashboards" [attr.aria-label]="t.office"
+      ><span class="wordmark" aria-hidden="true">NAO</span
+      ><span class="brand-text"
+        ><b>{{ t.office }}</b
+        ><small>{{ t.country }}</small></span
+      ></a
+    >
+    <div class="mast-tools">
+      <nao-language-selector />
+      @if (user(); as u) {
+        <details class="account-menu">
+          <summary [attr.aria-label]="t.accountMenu">
+            <span class="avatar top">{{ initials(u.displayName || u.username) }}</span
+            ><span class="account-name">{{ u.displayName || u.username }}</span
+            ><span aria-hidden="true">⌄</span>
+          </summary>
+          <div class="account-card">
+            <small>{{ t.signedIn }}</small
+            ><strong>{{ u.username }}</strong>
+            <p>
+              @for (role of u.roles; track role) {
+                <span class="person-name">{{ label(role) }}</span>
+              }
+            </p>
+            <button class="button secondary" (click)="logout()">{{ t.signOut }}</button>
+          </div>
+        </details>
+      } @else {
+        <span class="mast-context">{{ t.workspace }}</span>
+      }
+    </div>
+  </div>
+</header>
+@if (user() && !denied()) {
+  <div class="nav-bar">
+    <nav [attr.aria-label]="t.workspace">
+      <a href="#/dashboards" [class.active]="screen() === 'dashboard'">{{ t.dashboard }}</a>
+      <a href="#/assignments" [class.active]="screen() === 'register' || screen() === 'assignment'">{{
+        t.register
+      }}</a>
+      <a href="#/catalogues" [class.active]="screen() === 'directory'">{{ t.directory }}</a>
+      @if (user()?.roles?.includes('ADMIN') && !user()?.roles?.includes('AUDITEE')) {
+        <a href="#/settings" [class.active]="screen() === 'settings'">{{ t.settings }}</a>
+        <a href="#/users" [class.active]="screen() === 'access'">{{ t.access }}</a>
+      }
+    </nav>
+  </div>
+}
+<main id="content" #content tabindex="-1">
+  @if (offline()) {
+    <div role="status" class="notice error">{{ t.offline }}</div>
+  }
+  @if (feedback.message.text(); as notice) {
+    <div
+      class="notice"
+      [class.error]="feedback.isError()"
+      [attr.role]="feedback.isError() ? 'alert' : 'status'"
+    >
+      <span>{{ notice }}</span
+      ><button class="icon" [attr.aria-label]="t.dismiss" (click)="feedback.message.set(null)">×</button>
+    </div>
+  }
+  @if (loading()) {
+    <p class="empty" role="status">{{ t.loading }}</p>
+  } @else if (failed()) {
+    <div class="empty surface">
+      <h2>{{ t.loadingError }}</h2>
+      <button class="button secondary" (click)="init()">{{ t.retry }}</button>
+    </div>
+  } @else if (denied()) {
+    <div class="empty surface">
+      <h2>{{ t.access }}</h2>
+      <p>{{ t.forbidden }}</p>
+      <button class="button secondary" (click)="logout()">{{ t.signOut }}</button>
+    </div>
+  } @else if (user(); as u) {
+    @if (catalogue(); as c) {
+      @switch (screen()) {
+        @case ('dashboard') {
+          <nao-assignment-dashboard [canReceive]="c.canReceive" (create)="create.set(true)" />
+        }
+        @case ('register') {
+          <nao-register [catalogue]="c" [initialStage]="registerStage()" (create)="create.set(true)" />
+        }
+        @case ('assignment') {
+          <nao-assignment [id]="selected()" [catalogue]="c" [initialTab]="assignmentTab()" />
+        }
+        @case ('directory') {
+          <nao-directory [catalogue]="c" (catalogueChanged)="catalogue.set($event)" />
+        }
+        @case ('settings') {
+          @if (u.roles.includes('ADMIN') && !u.roles.includes('AUDITEE')) {
+            <nao-receipt-settings />
+          } @else {
+            <div class="empty surface"><p>{{ t.forbidden }}</p><a class="button secondary" href="#/assignments">{{ t.back }}</a></div>
+          }
+        }
+        @case ('access') {
+          @if (u.roles.includes('ADMIN') && !u.roles.includes('AUDITEE')) {
+            <nao-access [user]="u" [organisations]="c.organisations" />
+          } @else {
+            <div class="empty surface">
+              <p>{{ t.forbidden }}</p>
+              <a class="button secondary" href="#/assignments">{{ t.back }}</a>
+            </div>
+          }
+        }
+      }
+      @if (create() && c.canReceive) {
+        <nao-operation
+          [catalogue]="c"
+          [operation]="{ code: 'REGISTER_STATEMENT' }"
+          (cancel)="create.set(false)"
+          (completed)="created($event)"
+        />
+      }
+    }
+  } @else {
+    <section class="sign-in">
+      <div class="sign-in-cover">
+        <div class="binding" aria-hidden="true"></div>
+        <div class="cover-text">
+          <span class="cover-rule"></span>
+          <h1>{{ t.workspaceTitle }}</h1>
+          <p>{{ t.workspaceInfo }}</p>
+        </div>
+        <div class="cover-monogram" aria-hidden="true">NAO</div>
+      </div>
+      <div class="sign-in-form">
+        <h2>{{ t.signIn }}</h2>
+        <p>{{ t.signInHelp }}</p>
+        <a class="button primary" [href]="'/oauth2/authorization/nao?ui_locales=' + language()"
+          >{{ t.continue }}<span aria-hidden="true">→</span></a
+        >
+      </div>
+    </section>
+  }
+</main>
+<footer class="site-footer">
+  <b>{{ t.office }}</b
+  ><span>{{ t.country }}</span>
+</footer>

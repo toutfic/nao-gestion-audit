@@ -1,0 +1,16 @@
+{
+  "name": "NAO Audit Workspace",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.13" }
+  },
+  "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "32gb" },
+  "forwardPorts": [8080, 8081],
+  "portsAttributes": {
+    "8080": { "label": "NAO Audit Workspace", "onAutoForward": "notify", "protocol": "http" },
+    "8081": { "label": "NAO Training Workspace", "onAutoForward": "notify", "protocol": "http" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "remoteUser": "vscode"
+}

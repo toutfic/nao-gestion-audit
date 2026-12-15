@@ -1,5 +1,7 @@
 package __PACKAGE__;
 
+import __MARKER_PACKAGE__.DynamicListDto;
+
 /**
  * Définit les cas d'usage CRUD indépendamment du transport HTTP.
  * Cette interface est le contrat public du domaine, consommé hors de son impl.
@@ -9,17 +11,17 @@ package __PACKAGE__;
  */
 public interface FooService {
 
-    FooApiResource create(FooApiResource resource);
+    FooResource create(FooResource resource);
 
-    FooApiResource read(Long id);
+    FooResource read(Long id);
 
     /**
      * Liste à partir de l'offset exact start ; count conserve le total correspondant.
      * Les bornes start >= 0 et 1 <= limit <= 200 sont illustratives et ajustables.
      */
-    DynamicListDto<FooApiResource> list(int start, int limit);
+    DynamicListDto<FooResource> list(int start, int limit);
 
-    FooApiResource update(Long id, FooApiResource resource);
+    FooResource update(Long id, FooResource resource);
 
     void delete(Long id);
 }

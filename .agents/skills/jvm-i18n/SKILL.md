@@ -23,9 +23,11 @@ les stéréotypes du projet pour les types ajoutés.
    envoie le code stable et les paramètres publics, sans message humain par défaut.
    Préserver le type, la position et la signification des paramètres ; ne pas
    concaténer des fragments traduits dans le serveur.
-3. Pour les erreurs API, utiliser ErrorApiDto code + arguments. Les modèles
-   [Java](../jvm-exceptions/assets/ErrorApiDto.java.template) et
-   [Kotlin](../jvm-exceptions/assets/ErrorApiDto.kt.template) copient les conteneurs
+3. Pour le front interne, transmettre code et arguments via `ErrorDto`.
+   Réserver `ErrorApiDto` aux routes avec le segment `/exposed/` publiées
+   pour des applications tierces hors de notre maîtrise. Les modèles
+   [Java](../jvm-exceptions/assets/ErrorDto.java.template) et
+   [Kotlin](../jvm-exceptions/assets/ErrorDto.kt.template) copient les conteneurs
    et neutralisent les objets non admissibles en null à leur position. Fournir
    dès le producteur des valeurs publiques : cette défense ne détecte pas les
    secrets déjà présents dans des String. Aucun Throwable ou Entity ne sort.

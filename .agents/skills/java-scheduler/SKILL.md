@@ -26,6 +26,12 @@ config, contrats healthcheck consommés par les domaines hors impl. Le scheduler
 peut être visible s'il aide à comprendre le fonctionnement du package ; un
 détail interne va dans impl. Seul le scheduler caché impose à son listener direct
 de rester dans le même périmètre interne.
+En Java et Kotlin, placer `@Slf4j` sur la classe du scheduler. Utiliser
+`log.info` au début et à la fin sans déclarer de logger manuel. Vérifier
+la [génération Lombok](../../../docs/development/kotlin-spring.md#loggers-java-et-kotlin).
+En [DEBUG](../../../docs/development/patterns/jvm-logging.md), préciser pourquoi
+une relance est ignorée ou transmise au proxy. Dans le traitement, tracer les
+choix et compteurs utiles sans déplacer les deux INFO de début et de fin.
 Pour les erreurs, lire le [pattern des exceptions](../../../docs/development/patterns/jvm-exceptions.md) :
 aucune capture métier uniquement pour logger, ErrorHandler central sur le pool,
 et DEBUG avec diagnostic expurgé + WARN sans stack pour les reprises techniques.

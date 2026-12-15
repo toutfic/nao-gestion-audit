@@ -5,6 +5,7 @@ import __EXCEPTION_PACKAGE__.BackgroundExecutionService;
 import __REQUEST_PACKAGE__.__REQUEST_TYPE__;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
  * un appel par this ou sur une instance créée avec new resterait synchrone.
  * Remplacer les paramètres __...__ avant d'intégrer ce modèle au projet.
  */
+@Slf4j
 @Service
 public class __ASYNC_SERVICE_TYPE__ {
 
@@ -38,6 +40,8 @@ public class __ASYNC_SERVICE_TYPE__ {
     public Future<Boolean> on__ACTION__(__REQUEST_TYPE__ request) {
         boolean result = backgroundExecutionService.execute(
                 "__TASK_OPERATION__", () -> service.__BUSINESS_METHOD__(request));
+        // Distinguer un résultat métier négatif d'un échec, sans exposer le contenu de la demande.
+        log.debug("Traitement asynchrone terminé [opération={}, résultat={}]", "__TASK_OPERATION__", result);
         return CompletableFuture.completedFuture(result);
     }
 }

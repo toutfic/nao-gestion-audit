@@ -18,6 +18,10 @@ Choisir les modèles du langage du module cible. Les
 [règles Kotlin/Spring](../kotlin-spring.md) précisent la syntaxe, les proxys et
 le raccordement au code JVM fourni ; les invariants ci-dessous restent communs.
 
+En Java et Kotlin, placer `@Slf4j` sur la classe du scheduler et employer
+`log` sans champ manuel. Vérifier la [génération du logger](../kotlin-spring.md#loggers-java-et-kotlin).
+Les trois annotations de planification et de supervision restent sur la méthode.
+
 ## Forme attendue en Java
 
 ```java
@@ -29,7 +33,7 @@ le raccordement au code JVM fourni ; les invariants ci-dessous restent communs.
 @SchedulerLock(name = HealthcheckValue.NOM, lockAtMostFor = "${jobs.nom.lock-at-most-for}")
 @Scheduled(cron = "${jobs.nom.cron}", zone = "${jobs.nom.zone}")
 public void setXXX() {
-    LOGGER.info("Début du scheduler {} [executionId={}]", HealthcheckValue.NOM, SchedulerExecutionTrace.begin());
+    log.info("Début du scheduler {} [executionId={}]", HealthcheckValue.NOM, SchedulerExecutionTrace.begin());
     try {
         // Refuse une transaction héritée de l'appelant avant tout travail métier.
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
@@ -38,7 +42,7 @@ public void setXXX() {
         LockAssert.assertLocked();
         serviceMetier.traiter();
     } finally {
-        LOGGER.info("Fin du scheduler {} [executionId={}]", HealthcheckValue.NOM, SchedulerExecutionTrace.end());
+        log.info("Fin du scheduler {} [executionId={}]", HealthcheckValue.NOM, SchedulerExecutionTrace.end());
     }
 }
 ```
@@ -54,7 +58,7 @@ dates du projet.
 La classe est un bean Spring. Le point d'entrée est public, sans argument,
 non statique et non final, dans une classe proxifiable. Le
 [modèle complet](../../../.agents/skills/java-scheduler/assets/Scheduler.java.template)
-fournit les imports, le logger et la délégation au service.
+fournit les imports, l'annotation de classe et la délégation au service.
 
 ## Forme attendue en Kotlin
 
@@ -67,7 +71,7 @@ sans argument et retournant Unit :
 @SchedulerLock(name = HealthcheckValue.NOM, lockAtMostFor = "\${jobs.nom.lock-at-most-for}")
 @Scheduled(cron = "\${jobs.nom.cron}", zone = "\${jobs.nom.zone}")
 open fun setXXX(): Unit {
-    logger.info("Début du scheduler {} [executionId={}]", HealthcheckValue.NOM, SchedulerExecutionTrace.begin())
+    log.info("Début du scheduler {} [executionId={}]", HealthcheckValue.NOM, SchedulerExecutionTrace.begin())
     try {
         // Refuse une transaction héritée de l'appelant avant tout travail métier.
         check(!TransactionSynchronizationManager.isActualTransactionActive()) {
@@ -76,14 +80,14 @@ open fun setXXX(): Unit {
         LockAssert.assertLocked()
         serviceMetier.traiter()
     } finally {
-        logger.info("Fin du scheduler {} [executionId={}]", HealthcheckValue.NOM, SchedulerExecutionTrace.end())
+        log.info("Fin du scheduler {} [executionId={}]", HealthcheckValue.NOM, SchedulerExecutionTrace.end())
     }
 }
 ```
 
 Le [modèle Kotlin complet](../../../.agents/skills/java-scheduler/assets/Scheduler.kt.template)
-fournit la classe open, l'injection par constructeur, les imports et le logger du
-companion object. Les expressions Spring gardent leur dollar échappé. Employer
+fournit la classe open annotée, l'injection par constructeur et les imports.
+Les expressions Spring gardent leur dollar échappé. Employer
 l'[object de constantes](../../../.agents/skills/java-scheduler/assets/HealthcheckValue.kt.template),
 le [listener Kotlin](../../../.agents/skills/java-scheduler/assets/HealthcheckListener.kt.template)
 et, si nécessaire, le

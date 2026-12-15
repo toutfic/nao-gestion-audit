@@ -7,8 +7,7 @@ package dev.devopsteam.healthcheck;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -18,9 +17,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * du projet qui embarque ces sources. Les écritures sont réalisées hors des
  * transactions métier ; l'enregistrement distant est coordonné par le manager.
  */
+@Slf4j
 public class JdbcHealthcheckService implements HealthcheckService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(JdbcHealthcheckService.class);
     private final JdbcTemplate jdbcTemplate;
     private final HealthcheckProperties properties;
 
@@ -58,7 +57,7 @@ public class JdbcHealthcheckService implements HealthcheckService {
                         HealthcheckExceptionLogUtils.diagnostic(exception));
             }
             // La lecture confirme une reprise réussie : un seul WARN sans détails SQL.
-            HealthcheckExceptionLogUtils.recovered(LOGGER,
+            HealthcheckExceptionLogUtils.recovered(log,
                     "Mapping de healthcheck concurrent réutilisé", exception);
         }
     }

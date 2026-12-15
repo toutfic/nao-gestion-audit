@@ -1,0 +1,45 @@
+# Le certificat ne sert que le nom prévu. Le domaine et le schéma envoyés
+# aux deux services sont imposés ici, indépendamment des en-têtes du client.
+server {
+    listen 8443 ssl default_server;
+    ssl_reject_handshake on;
+    return 444;
+}
+server {
+    listen 8443 ssl;
+    server_name ${NAO_HOST};
+    ssl_certificate /run/secrets/tls_chain;
+    ssl_certificate_key /run/secrets/tls_key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    server_tokens off;
+    access_log off;
+    client_max_body_size 11m;
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $identity keycloak:8080;
+    set $audit app:8080;
+    proxy_set_header Host ${NAO_HOST};
+    proxy_set_header X-Forwarded-Host ${NAO_HOST};
+    proxy_set_header X-Forwarded-Port 443;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header Forwarded "";
+    # Seuls le parcours de connexion et ses ressources sont publics. Le réseau
+    # opérateur utilise son propre accès privé pour l'administration du fournisseur.
+    location ~ ^/identity/realms/nao/(protocol/openid-connect/(auth|logout)|login-actions/[a-zA-Z0-9_-]+)$ {
+        proxy_pass http://$identity;
+    }
+    location /identity/resources/ {
+        proxy_pass http://$identity;
+    }
+    location /identity/ {
+        return 404;
+    }
+    # La distribution de comptes fictifs relève exclusivement de la passerelle Codespaces.
+    location ^~ /demo/ {
+        return 404;
+    }
+    location / {
+        proxy_pass http://$audit;
+    }
+}

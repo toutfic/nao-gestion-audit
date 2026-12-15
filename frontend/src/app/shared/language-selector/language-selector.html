@@ -1,0 +1,11 @@
+<label class="language-switch">
+  <span class="language-face" aria-hidden="true">
+    <img [src]="'/assets/languages/flag-' + current() + '.svg'" width="20" height="14" alt="" />
+    <span>{{ current() === 'fr' ? 'FR' : 'EN' }}</span>
+    <i></i>
+  </span>
+  <select #selection [attr.aria-label]="t().language" (change)="choose(selection.value)">
+    <option value="en" lang="en" [selected]="current() === 'en'">English</option>
+    <option value="fr" lang="fr" [selected]="current() === 'fr'">Français</option>
+  </select>
+</label>

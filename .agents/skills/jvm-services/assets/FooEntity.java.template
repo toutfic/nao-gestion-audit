@@ -8,7 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Porte l'état persistant de Foo, distinct du contrat exposé par l'API.
+ * Porte l'état persistant de Foo, distinct du contrat du front.
  * Le type reste dans le package public du domaine pour les contrats de lecture,
  * jamais dans impl ; le contrôleur retourne des ressources, pas cette entité.
  * La base attribue l'identifiant ; l'entité possède un constructeur sans argument

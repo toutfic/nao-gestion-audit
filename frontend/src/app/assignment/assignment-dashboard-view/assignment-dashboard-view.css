@@ -1,0 +1,33 @@
+/* Les compteurs sont aussi les points d'entrée des files et des filtres du registre. */
+.dashboard-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-block: 0 1.25rem; }
+.metric { position: relative; display: grid; align-content: space-between; text-align: left; min-height: 8rem; gap: .65rem; padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--paper); color: var(--ink); text-decoration: none; }
+.metric span { font-weight: 650; line-height: 1.35; }
+.metric strong { font: 500 clamp(2.2rem, 4vw, 3.2rem)/1 var(--serif); color: var(--navy); font-variant-numeric: tabular-nums; }
+.metric i { position: absolute; inset: auto 1rem 1rem auto; color: var(--teal); font-style: normal; }
+.metric[aria-pressed='true'] { background: #e9f3f1; border-color: var(--teal); }
+.metric:hover, .stages a:hover, .records a:hover, .recent a:hover { background-color: #f0f5f3; }
+.dashboard-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.2rem; align-items: start; margin-bottom: 1.2rem; }
+ul { list-style: none; padding: 0; margin: 0; }
+.stages { padding: .25rem 1.25rem .9rem; }
+.stages a { display: grid; grid-template-columns: 1fr auto; gap: .2rem; padding: .43rem .2rem; text-decoration: none; align-items: center; }
+.track { display: block; grid-column: 1 / -1; height: .32rem; border-radius: 2rem; background: #edf0ec; overflow: hidden; }
+.track span { display: block; height: 100%; background: var(--teal); }
+.records li + li, .recent li + li { border-top: 1px solid var(--line); }
+.records a, .recent a { display: grid; gap: .15rem; padding: .72rem 1.25rem; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.recent a { grid-template-columns: minmax(7rem, .7fr) minmax(0, 1.8fr) minmax(8rem, .8fr) minmax(6rem, .5fr); align-items: center; gap: .8rem; }
+.recent .badge { justify-self: start; }
+.panel-heading .link { font-size: .8rem; }
+@media (max-width: 900px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-panels { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .metrics { gap: .65rem; }
+  .metric { padding: .85rem; min-height: 7rem; }
+  .recent a { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .65rem; }
+  .recent a strong { grid-column: 1; grid-row: 2; }
+  .recent .badge { grid-column: 2; grid-row: 1; }
+  .recent small { text-align: right; }
+  .stages { padding-inline: .9rem; }
+}

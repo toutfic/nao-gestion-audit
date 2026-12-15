@@ -32,14 +32,17 @@ paramètres ; modifier ce contrat demande de coordonner ses consommateurs.
 {"code":"foo.not-found","arguments":[42]}
 ```
 
-Les réponses ErrorApiDto comportent **code et arguments**, sans champ message
-par défaut. Changer Accept-Language ne modifie pas ce code ni ces paramètres.
+Le front de l'application reçoit `ErrorDto`. Réserver `ErrorApiDto` aux
+[contrats d'erreur](jvm-exceptions.md) exposés à des applications tierces
+hors de notre maîtrise sur des routes contenant le segment `/exposed/`.
+Les deux formes transmettent **code et arguments**, sans champ message par
+défaut. Changer Accept-Language ne modifie pas ce code ni ces paramètres.
 Le contrôleur et le gestionnaire d'exceptions ne dépendent pas d'un MessageSource
 pour préparer cette réponse. Une panne technique renvoie son code générique,
 par exemple error.technical ou error.unexpected, et une liste vide.
 
-Les modèles [Java](../../../.agents/skills/jvm-exceptions/assets/ErrorApiDto.java.template)
-et [Kotlin](../../../.agents/skills/jvm-exceptions/assets/ErrorApiDto.kt.template)
+Les modèles [Java](../../../.agents/skills/jvm-exceptions/assets/ErrorDto.java.template)
+et [Kotlin](../../../.agents/skills/jvm-exceptions/assets/ErrorDto.kt.template)
 protègent les tableaux d'entrée et les listes exposées par des copies défensives.
 Leur dernier adaptateur autorise uniquement null, String, Boolean et les nombres
 standards Byte, Short, Integer/Int, Long, BigInteger, BigDecimal, Float et Double

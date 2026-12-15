@@ -1,0 +1,15 @@
+/* Le dialogue garde les commandes accessibles au clavier et sur les écrans étroits. */
+dialog { width: min(520px, calc(100vw - 24px)); max-height: 90dvh; padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
+dialog::backdrop { background: #05294480; }
+header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--line); }
+footer { justify-content: flex-end; border: 0; border-top: 1px solid var(--line); }
+h2, p { margin: 0; }
+.fields { display: grid; gap: 14px; padding: 18px 22px; }
+label { display: grid; gap: 5px; font-weight: 600; }
+label input, label select { min-width: 0; max-width: 100%; }
+small, .muted { font-weight: 400; }
+.choice { display: flex; align-items: center; gap: 8px; }
+/* Le titre peut occuper plusieurs lignes sur téléphone tout en laissant la commande
+   de fermeture à droite, quelle que soit la langue choisie dans le bandeau. */
+header h2 { min-width: 0; overflow-wrap: anywhere; }
+header button { flex-shrink: 0; }

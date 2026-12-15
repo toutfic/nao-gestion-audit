@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Les affectations reproduisent le portefeuille à la réception. Toute évolution ultérieure du portefeuille conserve ainsi l'historique des missions. -->
+    <changeSet id="audit-v1-schema" author="nao">
+        <createSequence sequenceName="audit_reference_seq" startValue="101"/>
+        <createTable tableName="audit_portfolio">
+            <!-- L'applicabilité de la feuille ministérielle est une décision de portefeuille distincte de la qualité de ministère. -->
+            <column name="reference_required" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="id" type="VARCHAR(80)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(220)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="division" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="division_head" type="VARCHAR(120)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="approved" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ministry" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createTable tableName="audit_assignment">
+            <column name="reference_required" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="id" type="VARCHAR(48)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="reference" type="VARCHAR(80)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="organisation_id" type="VARCHAR(80)">
+                <constraints nullable="false" references="audit_portfolio(id)" foreignKeyName="fk_audit_portfolio"/>
+            </column>
+            <column name="division" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="division_head" type="VARCHAR(120)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ministry" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="period" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="team_leader" type="VARCHAR(120)" />
+            <column name="plan" type="TEXT" />
+            <column name="submitted_by" type="VARCHAR(120)" />
+            <column name="registry_ref" type="VARCHAR(120)" />
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createTable tableName="audit_member">
+            <column name="assignment_id" type="VARCHAR(48)">
+                <constraints nullable="false" references="audit_assignment(id)" foreignKeyName="fk_member_assignment"/>
+            </column>
+            <column name="username" type="VARCHAR(120)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createTable tableName="audit_request">
+            <column name="id" type="VARCHAR(48)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="assignment_id" type="VARCHAR(48)">
+                <constraints nullable="false" references="audit_assignment(id)" foreignKeyName="fk_request_assignment"/>
+            </column>
+            <column name="question" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="answer" type="TEXT" />
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="answered_at" type="TIMESTAMP WITH TIME ZONE" />
+        </createTable>
+        <createTable tableName="audit_document">
+            <!-- Une preuve collectée par le NAO reste interne même si elle référence une demande externe. -->
+            <column name="external_origin" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="id" type="VARCHAR(48)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="assignment_id" type="VARCHAR(48)">
+                <constraints nullable="false" references="audit_assignment(id)" foreignKeyName="fk_document_assignment"/>
+            </column>
+            <column name="request_id" type="VARCHAR(48)">
+                <constraints references="audit_request(id)" foreignKeyName="fk_document_request"/>
+            </column>
+            <column name="kind" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="state" type="VARCHAR(24)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(240)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content_bytes" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createTable tableName="audit_event">
+            <column name="event_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="assignment_id" type="VARCHAR(48)">
+                <constraints nullable="false" references="audit_assignment(id)" foreignKeyName="fk_event_assignment"/>
+            </column>
+            <column name="action" type="VARCHAR(40)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="actor" type="VARCHAR(120)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="event_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="detail" type="TEXT" />
+        </createTable>
+        <addPrimaryKey tableName="audit_member" columnNames="assignment_id,username" constraintName="pk_audit_member"/>
+        <createIndex tableName="audit_assignment" indexName="ix_assignment_recent"><column name="updated_at"/><column name="id"/></createIndex>
+        <createIndex tableName="audit_assignment" indexName="ix_assignment_org"><column name="organisation_id"/></createIndex>
+        <createIndex tableName="audit_member" indexName="ix_member_user"><column name="username"/></createIndex>
+        <createIndex tableName="audit_document" indexName="ix_document_assignment"><column name="assignment_id"/></createIndex>
+        <createIndex tableName="audit_request" indexName="ix_request_assignment"><column name="assignment_id"/></createIndex>
+        <createIndex tableName="audit_event" indexName="ix_event_assignment"><column name="assignment_id"/><column name="event_id"/></createIndex>
+        <rollback>
+            <dropTable tableName="audit_event"/>
+            <dropTable tableName="audit_document"/>
+            <dropTable tableName="audit_request"/>
+            <dropTable tableName="audit_member"/>
+            <dropTable tableName="audit_assignment"/>
+            <dropTable tableName="audit_portfolio"/>
+            <dropSequence sequenceName="audit_reference_seq"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

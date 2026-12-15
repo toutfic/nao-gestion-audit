@@ -38,11 +38,17 @@ celles de leur bibliothèque ; les traduire à une frontière utile si nécessai
 sans ajouter un catch autour de chaque appel technique. Ne pas employer une
 exception JDK générique à la place d'une erreur métier codée.
 
-Par exemple, FooNotFoundException et FooValidationException spécialisent
-BusinessException. D'autres domaines peuvent définir leurs propres exceptions
-métier, techniques ou de sécurité, et spécialiser ErrorException lorsqu'un type
-précis apporte une information utile. Les contrats sont visibles hors impl ;
-les handlers et implémentations de traitement restent internes selon le
+Rechercher les quatre bases avant d'en créer une. Les regrouper dans un
+**package technique partagé, hors de `impl`**, par exemple
+`com.calinfo.myapp.common.exception`. Cette règle s'applique dès le premier
+usage de `BusinessException` afin que les autres domaines puissent la réutiliser
+sans dépendre de celui qui l'a introduite.
+
+Placer chaque spécialisation dans le domaine qui en définit le sens. Ainsi,
+`FooNotFoundException` et `FooValidationException` appartiennent à `foo` et
+héritent de la même `BusinessException` partagée. Les quatre familles suivent
+ce principe. Les contrats sont visibles hors de `impl`. Les handlers et les
+implémentations de traitement restent internes selon le
 [pattern des packages](jvm-packages.md).
 
 En Java, les bases ne sont pas final. En Kotlin, elles sont **open** pour
@@ -75,11 +81,21 @@ paramètres tels que l'identifiant nécessaire au message. Conserver ce code dan
 les sous-types ; ne pas construire une phrase française directement dans le
 service ni traduire dans le constructeur de l'exception.
 
-Les modèles envoient **code et arguments** au client, qui traduit selon sa langue.
-ErrorApiDto n'expose pas de message traduit par défaut, de Throwable, de cause
-ou de stack trace. Les valeurs sont destinées à l'utilisateur et limitées au
-contrat public : les scalaires JSON sont conservés, les objets non admissibles
-sont neutralisés en null à leur position sans appeler leur toString.
+Pour le front de l'application, le handler renvoie `ErrorDto` avec **code et
+arguments**. Le client traduit selon sa langue. Ce DTO implémente le marqueur
+`Dto` du même package partagé que `Resource<T>`, par exemple `common`.
+
+Réserver `ErrorApiDto` au contrat publié pour des applications tierces dont
+on ne maîtrise pas les évolutions, sur des routes comportant le segment
+`/exposed/`. Le préfixe `/api/` et la présence de Swagger ou de ReDoc ne
+suffisent pas à établir ce contrat. Si les deux usages coexistent, limiter
+l'adaptation du handler aux contrôleurs externes et conserver `ErrorDto`
+pour le front interne.
+
+Dans les deux cas, la réponse ne contient ni message traduit par défaut, ni
+Throwable, ni cause, ni stack trace. Seuls les scalaires JSON destinés à
+l'utilisateur sont conservés. Les objets non admissibles sont neutralisés en
+null à leur position sans appeler leur toString.
 Les diagnostics techniques ne deviennent pas des paramètres d'affichage.
 
 Les catalogues anglais/français/espagnol des exceptions et de Foo sont des
@@ -115,6 +131,11 @@ annotées ResponseStatus conservent leur contrat via les resolvers Spring.
 
 ## Journaliser une fois à la prise en charge
 
+Les [traces DEBUG de décision](jvm-logging.md) expliquent le parcours normal,
+les validations, les refus et les alternatives avant toute gestion d'erreur.
+Elles ne contiennent pas de pile. Les règles suivantes s'appliquent au moment
+où une classe prend en charge l'exception elle-même.
+
 La stack trace doit être disponible en DEBUG, **sauf lorsqu'elle est déjà
 journalisée en ERROR**. Les règles précises sont :
 
@@ -124,10 +145,55 @@ journalisée en ERROR**. Les règles précises sont :
 | Traitement alternatif réel | DEBUG avec message et exception complète, plus WARN avec le message seul. |
 | Échec journalisé en ERROR | ERROR avec message et exception complète ; aucun DEBUG supplémentaire. |
 
-ExceptionLogService centralise ces trois formes via handled, recovered et failed.
-Il ne transforme pas une erreur, ne décide pas de rollback et ne lance pas une
-seconde tentative. Le composant responsable décide du traitement et utilise la
-forme correspondante. Un WARN ne contient jamais la stack trace dans ce pattern.
+### Garder la classe émettrice identifiable
+
+Conserver les handlers centralisés. **Chaque classe qui prend en charge une
+exception écrit elle-même avec son propre logger.** Un service générique qui
+émet toutes les traces sous son propre nom empêche de filtrer une classe sans
+perdre les événements des autres. Cette règle vaut aussi pour les utilitaires,
+les reprises locales, la sécurité, les schedulers et les tâches asynchrones.
+
+- Si une méthode récupère réellement d'une erreur, sa classe écrit le DEBUG
+  puis le WARN. Si elle laisse remonter, ne pas introduire de capture pour
+  journaliser au point de levée.
+- En Java et en Kotlin, annoter systématiquement la classe qui journalise
+  avec `@Slf4j`. Utiliser directement `log`, sans champ déclaré manuellement.
+  Le [guide de compilation](../kotlin-spring.md#loggers-java-et-kotlin)
+  précise les prérequis. La catégorie reste celle de la classe annotée,
+  y compris en présence d'un proxy Spring.
+- Pour distinguer deux origines dans un même handler, conserver le Throwable
+  et un repère filtrable. Les modèles ajoutent `[exceptionOrigin=…]` dans le
+  message serveur. `ExceptionOriginResolver` lit la première classe de la pile
+  reçue, ou renvoie `unknown` si elle est vide. Ce repère peut désigner le
+  lieu de construction d'une enveloppe. La chaîne des causes reste la référence
+  pour comprendre l'échec. Ne jamais transmettre ce diagnostic au client.
+
+Par exemple, si `InvoiceService` et `ContactService` construisent chacun une
+exception traitée par `GlobalExceptionHandler`, filtrer sur `exceptionOrigin`
+pour écarter uniquement la première origine. Filtrer sur le logger du handler
+écarterait les deux. Quand le collecteur indexe déjà cette information, garder
+le champ équivalent du projet sans imposer de bibliothèque particulière.
+
+### Exemple de reprise locale
+
+Après avoir choisi un repli réel, journaliser dans la classe qui l'applique.
+Dans les deux exemples, `@Slf4j` sur la classe fournit `log` et `failure`
+est l'exception interceptée. Le WARN reste dépourvu de pile.
+
+```java
+// Le cache permet de poursuivre, la cause détaillée reste disponible en DEBUG.
+String message = "Catalogue indisponible, utilisation du cache.";
+log.debug(message, failure);
+log.warn(message);
+```
+
+```kotlin
+// Le cache permet de poursuivre, la cause détaillée reste disponible en DEBUG.
+val message = "Catalogue indisponible, utilisation du cache."
+log.debug(message, failure)
+log.warn(message)
+```
+
 Ne pas perdre une exception dans un catch vide, un simple println ou un retour
 false générique. Éviter les répétitions entre service, contrôleur et handler.
 
@@ -144,11 +210,20 @@ la même politique DEBUG/WARN avec des diagnostics expurgés, jamais les message
 HTTP/SQL bruts. Ce besoin ne justifie pas de supprimer les causes sans contexte
 dans toutes les exceptions ordinaires du domaine.
 
-Le service de logs retient les échecs déjà tracés en ERROR par identité du
-Throwable et de ses causes, avec des références faibles. Une remontée du même
-échec depuis un Future vers HTTP n'ajoute ainsi pas une seconde trace. Ce n'est
-pas une fusion par texte : deux exceptions distinctes de même message restent
-deux échecs. Les prises en charge DEBUG/WARN ne bloquent pas une escalade en ERROR.
+### Éviter les doublons entre traitements
+
+Dans les modèles, le composant partagé `ExceptionReportRegistry` assure
+uniquement la déduplication. Il ne possède aucun logger et ne reçoit aucun
+message. Avant un ERROR activé, la classe responsable appelle `claimFailure`
+puis écrit elle-même si elle obtient la réservation. Pour un diagnostic
+susceptible de suivre un ERROR, vérifier `isUnreported` sans réserver.
+Le registre ne garantit pas la livraison de l'événement par le collecteur.
+
+La comparaison porte sur l'identité du Throwable et de ses causes, avec des
+références faibles. Un même échec remonté d'un Future vers HTTP est ainsi
+tracé une fois dans le même processus. Deux exceptions indépendantes de même
+message restent distinctes. Les prises en charge DEBUG/WARN ne bloquent pas
+une escalade en ERROR.
 
 ## Schedulers et tâches asynchrones observables
 

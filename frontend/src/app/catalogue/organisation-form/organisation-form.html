@@ -1,0 +1,43 @@
+<dialog #dialog (cancel)="dismiss($event)" aria-labelledby="organisation-title">
+  <form #editor="ngForm" (ngSubmit)="submit()">
+    <header>
+      <h2 id="organisation-title">{{ source() ? t.catalogueEdit : t.catalogueNew }}</h2>
+      <button type="button" class="icon" [attr.aria-label]="t.close" (click)="dismiss()">×</button>
+    </header>
+    <div class="fields">
+      <label>{{ t.catalogueName }}<input name="name" required maxlength="220" [(ngModel)]="form.name" /></label>
+      <label>{{ t.catalogueCode }}
+        <input name="code" required maxlength="80" [pattern]="source() ? '.*' : '[a-z0-9]([a-z0-9]|-){0,79}'" [(ngModel)]="form.id" [readOnly]="!!source()" />
+        @if (!source()) { <small>{{ t.catalogueCodeHint }}</small> }
+      </label>
+      <label>{{ t.catalogueHead }}
+        <select name="head" required [(ngModel)]="form.divisionHead">
+          <option value="">{{ t.choose }}</option>
+          @if (source(); as row) {
+            @if (!hasHead(row.divisionHead)) {
+              <option [value]="row.divisionHead">{{ row.divisionHead }} · {{ row.division }} · {{ t.catalogueUnavailableHead }}</option>
+            }
+          }
+          @for (person of heads(); track person.id) {
+            <option [value]="person.id">{{ person.name }} · {{ person.division }}</option>
+          }
+        </select>
+      </label>
+      @if (!heads().length) { <p class="muted">{{ t.catalogueNoHead }}</p> }
+      <label class="choice"><input type="checkbox" name="ministry" [(ngModel)]="form.ministry" />{{ t.catalogueMinistry }}</label>
+      @if (form.ministry) { <label class="choice"><input type="checkbox" name="sheet" [(ngModel)]="form.referenceRequired" />{{ t.catalogueSheet }}</label> }
+      <label class="choice"><input type="checkbox" name="review" [(ngModel)]="form.reviewRequired" />{{ t.catalogueIndependentReview }}</label>
+      <label class="choice"><input type="checkbox" name="approved" [(ngModel)]="form.approved" />{{ t.catalogueApproved }}</label>
+      <p class="muted">{{ t.catalogueApprovedHint }}</p>
+      @if (error.text(); as problem) { <p role="alert" class="notice error">{{ problem }}</p> }
+    </div>
+    <footer>
+      <button type="button" class="button secondary" [disabled]="busy()" (click)="dismiss()">{{ t.cancel }}</button>
+      @if (stale()) {
+        <button type="button" class="button primary" (click)="reload.emit()">{{ t.catalogueReload }}</button>
+      } @else {
+        <button type="submit" class="button primary" [disabled]="busy() || !editor.valid || (form.approved && !hasHead(form.divisionHead))">{{ busy() ? t.working : t.save }}</button>
+      }
+    </footer>
+  </form>
+</dialog>

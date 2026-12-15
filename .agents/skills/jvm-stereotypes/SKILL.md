@@ -3,7 +3,7 @@ name: jvm-stereotypes
 description: >-
   Définir le rôle et le nom d'une classe, interface ou object Java/Kotlin, créer un
   DTO ou une ressource, choisir un stéréotype, appliquer Lombok aux DTO Java ou
-  nommer les objets d'une API documentée. À consulter avant d'écrire un type ou
+  distinguer front interne et contrat externe exposé. À consulter avant d'écrire un type ou
   de changer sa responsabilité ; ne force pas de suffixe sans rôle pertinent.
 ---
 
@@ -40,9 +40,11 @@ récursif en Java et Kotlin, avec contrats visibles et détails dans impl.
    caché et consommé de l'extérieur nécessite un contrat public ; ne pas déplacer
    une dépendance au repository interne vers une classe publique pour éviter ce duo.
    Ne pas créer une interface ou un type Impl sans besoin.
-4. Vérifier si le type appartient à une URL exposée/documentée par Swagger ou
-   Redoc et joue réellement un rôle à cette frontière. Dans ce cas, utiliser Api
-   immédiatement avant Resource, Dto, Controller ou Service. Ne pas transmettre
+4. Identifier le consommateur. Pour le front de l'application, choisir
+   FooController, FooResource et FooDto, même avec Swagger ou ReDoc. Réserver
+   Api aux contrats publiés pour des applications tierces hors de notre contrôle.
+   Vérifier le segment `exposed` de la [route](../jvm-rest-api/SKILL.md).
+   Placer Api immédiatement avant Resource, Dto, Controller ou Service. Ne pas transmettre
    ce marqueur aux rôles du moteur : un service métier appelé directement par un
    ApiController ne devient pas automatiquement un ApiService.
    **ApiService est facultatif** : justifier son besoin (orchestration, adaptation
@@ -64,8 +66,10 @@ récursif en Java et Kotlin, avec contrats visibles et détails dans impl.
 | Wrapper par proxy | [ServiceWrapper](assets/ServiceWrapper.java.template) | [ServiceWrapper](assets/ServiceWrapper.kt.template) |
 | Builder fluide | [ExampleBuilder](assets/ExampleBuilder.java.template) | [ExampleBuilder](assets/ExampleBuilder.kt.template) |
 
-Adapter packages, noms métier et identifiant aux types réels. Le rôle du DTO
-est marqué par Dto ; la Resource conserve son propre suffixe plus spécifique.
+Utiliser le même `__MARKER_PACKAGE__` partagé pour Dto et Resource, par exemple
+`com.calinfo.myapp.common`. Les exemples concrets importent ces marqueurs depuis
+leur domaine `__MODEL_PACKAGE__`, par exemple `com.calinfo.myapp.app.invoice`.
+Adapter noms et identifiant au besoin. La Resource garde son suffixe spécifique.
 L'enveloppe générique de listes DynamicListDto conserve explicitement ce nom,
 sans Api, selon le [contrat de pagination](../../../docs/development/patterns/jvm-rest-api.md).
 Les types métier contenus suivent toujours leur stéréotype et frontière Api.
@@ -75,8 +79,8 @@ Réutiliser les marqueurs déjà intégrés plutôt que déclarer un second cont
 La qualification du cycle de vie précède le modèle Resource : dans l'exemple
 de l'article, une adresse autonome peut être AddressResource, tandis qu'une
 adresse dépendante de Personne reste une composante, nommée AddressDto seulement
-si elle sert au transfert. Ajouter Api à ces noms uniquement à la frontière
-documentée. Cette règle est la même en Java et Kotlin.
+si elle sert au transfert. Ajouter Api à ces noms uniquement pour un contrat
+externe. Cette règle est la même en Java et Kotlin.
 
 En Java, Dto étend Serializable et Resource étend Dto avec getId() et un setter
 void. Les DTO concrets et leurs sous-types utilisent Getter/Setter, sans Data.
@@ -86,8 +90,12 @@ En Kotlin natif, Resource expose var id. Si le marqueur Resource est une
 interface Java existante, employer
 [le modèle d'interopérabilité](assets/ExampleResourceInterop.kt.template) avec
 les méthodes getId/setId explicites et un champ de stockage distinct. Employer
-les propriétés Kotlin sans Lombok. Vérifier le build mixte si Kotlin consomme
-des accesseurs générés sur des classes Java.
+les propriétés natives pour les accesseurs Kotlin. Vérifier le build mixte
+si Kotlin consomme des accesseurs générés sur des classes Java.
+
+Pour tout stéréotype en Java ou Kotlin, placer `@Slf4j` sur chaque classe
+qui émet des logs et utiliser `log` sans déclarer de champ. Suivre le
+[guide de compilation](../../../docs/development/kotlin-spring.md#loggers-java-et-kotlin).
 
 Les wrappers illustrent l'enveloppement d'une cible via un handler explicite
 du projet ; ne pas introduire un SDK métier externe pour recopier l'exemple.

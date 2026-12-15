@@ -1,0 +1,132 @@
+<section aria-labelledby="register-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="register-title">{{ t.register }}</h1>
+      <p>{{ t.registerHint }}</p>
+    </div>
+    @if (catalogue().canReceive) {
+      <button class="button primary" (click)="create.emit()">
+        <b aria-hidden="true">＋</b>{{ t.newStatement }}
+      </button>
+    }
+  </header>
+  <div class="surface">
+    <div class="panel-heading">
+      <h2>
+        {{ t.caption }} <span class="counter">{{ page().count }}</span>
+      </h2>
+      <button class="button quiet" (click)="exportCsv()" [disabled]="exporting() || busy() || !page().count">
+        <span aria-hidden="true">↓</span>{{ exporting() ? t.exporting : t.export }}
+      </button>
+    </div>
+    <form class="filters" (ngSubmit)="filter()">
+      <label class="search"
+        ><span class="visually-hidden">{{ t.search }}</span
+        ><span class="magnify" aria-hidden="true"></span
+        ><input type="search" name="q" [(ngModel)]="query" [placeholder]="t.searchHint"
+      /></label>
+      <label
+        ><span class="visually-hidden">{{ t.stage }}</span
+        ><select name="stage" [(ngModel)]="stage" (change)="filter()">
+          <option value="">{{ t.allStages }}</option>
+          @for (s of stages; track s) {
+            <option [value]="s">{{ label(s) }}</option>
+          }
+        </select></label
+      >
+      <button class="button secondary" type="submit">{{ t.searchButton }}</button>
+      <details class="columns"><summary class="button secondary">{{ t.columns }}</summary>
+        <fieldset><legend>{{ t.visibleColumns }}</legend>
+          @for (col of columns; track col) {
+            <label><input type="checkbox" #choice [checked]="visible().has(col)"
+              (change)="toggleColumn(col, choice.checked)" />{{ t[col] }}</label>
+          }
+        </fieldset>
+      </details>
+      @if (appliedQuery || appliedStage) {
+        <button class="link" type="button" (click)="clear()">{{ t.clear }}</button>
+      }
+    </form>
+    @if (busy()) {
+      <p class="empty" role="status">{{ t.loading }}</p>
+    } @else if (failed()) {
+      <div class="empty">
+        <p>{{ t.loadingError }}</p>
+        <button class="button secondary" (click)="load(offset)">{{ t.retry }}</button>
+      </div>
+    } @else if (!page().count) {
+      <div class="empty">
+        <h3>{{ t.empty }}</h3>
+        <p>{{ t.emptyFilter }}</p>
+      </div>
+    } @else {
+      <table class="assignments">
+        <thead>
+          <tr>
+            <th>{{ t.organisation }}</th>
+            @for (col of columns; track col) {
+              @if (visible().has(col)) { <th>{{ t[col] }}</th> }
+            }
+            <th>
+              <span class="visually-hidden">{{ t.openFile }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of page().data; track item.id) {
+            <tr>
+              <td>
+                <a class="record-link" [href]="'#/assignments/' + item.id"
+                  ><span class="mono">{{ item.reference }}</span
+                  ><strong>{{ item.organisation }}</strong></a
+                >
+              </td>
+              @if (visible().has('period')) { <td [attr.data-label]="t.period">{{ item.period }}</td> }
+              @if (visible().has('division')) { <td [attr.data-label]="t.division">{{ item.division }}</td> }
+              @if (visible().has('stage')) {
+              <td [attr.data-label]="t.stage">
+                <span class="badge" [attr.data-stage]="item.status">{{ label(item.status) }}</span>
+              </td>
+              }
+              @if (visible().has('leader')) {
+              <td [attr.data-label]="t.leader">
+                @if (item.teamLeader) {
+                  <span class="person"
+                    ><i class="avatar">{{ initials(person(item.teamLeader)) }}</i
+                    >{{ person(item.teamLeader) }}</span
+                  >
+                } @else {
+                  <span class="muted">{{ t.unassigned }}</span>
+                }
+              </td>
+              }
+              @if (visible().has('updated')) { <td class="nowrap" [attr.data-label]="t.updated">{{ date(item.updatedAt) }}</td> }
+              <td class="arrow-cell">
+                <a
+                  class="row-arrow"
+                  [href]="'#/assignments/' + item.id"
+                  [attr.aria-label]="t.openFile + ' ' + item.reference"
+                  >↗</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <footer class="pager">
+        <span>{{ range() }}</span>
+        <div>
+          <button class="button small" [disabled]="offset === 0" (click)="load(offset - limit)">
+            {{ t.previous }}</button
+          ><button
+            class="button small"
+            [disabled]="offset + limit >= page().count"
+            (click)="load(offset + limit)"
+          >
+            {{ t.next }}
+          </button>
+        </div>
+      </footer>
+    }
+  </div>
+</section>

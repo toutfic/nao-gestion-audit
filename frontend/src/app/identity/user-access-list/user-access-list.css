@@ -1,0 +1,180 @@
+.access-heading {
+  margin-bottom: 1.6rem;
+}
+.access-heading h1 {
+  font-size: clamp(2.25rem, 3.6vw, 3.5rem);
+}
+.access-heading p {
+  max-width: 75ch;
+  margin-top: .65rem;
+}
+.access-panel-heading {
+  padding: 1rem clamp(1rem, 2vw, 1.5rem);
+}
+.access-panel-heading h2 {
+  font-size: 1.5rem;
+}
+
+.access-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: .92rem;
+}
+.access-table th,
+.access-table td {
+  padding: .8rem .65rem;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.access-table th:where(:first-child) {
+  padding-left: clamp(1rem, 2vw, 1.5rem);
+}
+.access-table :is(th, td):where(:last-child) {
+  padding-right: clamp(1rem, 2vw, 1.5rem);
+}
+.access-table thead th,
+.mobile-label {
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 650;
+}
+.access-table thead th {
+  background: #f3f6f5;
+  padding-block: .55rem;
+}
+.access-table thead th:nth-child(1) { width: 27%; }
+.access-table thead th:nth-child(2) { width: 22%; }
+.access-table thead th:nth-child(3) { width: 13%; }
+.access-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+.account,
+.access-actions {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+}
+.account .avatar {
+  color: var(--navy);
+  background: #eaf1f3;
+  border-color: #d7e3e7;
+}
+.account strong,
+.account small {
+  display: block;
+}
+.account small {
+  font-weight: 400;
+}
+.role-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.access-status {
+  display: inline-flex;
+  gap: .4rem;
+  align-items: center;
+  padding: .18rem .58rem;
+  border-radius: 1rem;
+  background: #e1f0eb;
+  color: #205d4c;
+  font-size: .8rem;
+  font-weight: 650;
+}
+.access-status::before {
+  content: '';
+  width: .43rem;
+  height: .43rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+.access-status.suspended {
+  background: #f8eae6;
+  color: #873c31;
+}
+.access-actions {
+  flex-wrap: wrap;
+  gap: .25rem .65rem;
+}
+.edit-action {
+  background: #f4f8f8;
+}
+.state-action {
+  border: 0;
+  border-radius: 4px;
+  padding: .5rem .25rem;
+  background: transparent;
+  color: var(--teal);
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.suspend-action {
+  color: #873c31;
+}
+.state-action:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.mobile-label {
+  display: none;
+}
+.pager {
+  border-top: 1px solid var(--line);
+}
+
+/* Les quatre colonnes deviennent une fiche quand les commandes françaises ne tiennent plus.
+   Les intitulés mobiles sont purement visuels : le lecteur d'écran garde les en-têtes du tableau. */
+@media (max-width: 800px) {
+  .access-table,
+  .access-table tbody {
+    display: block;
+  }
+  .access-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .access-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'account account' 'roles status' 'actions actions';
+    gap: .75rem 1rem;
+    padding: 1rem;
+  }
+  .access-table tbody tr:first-child {
+    border-top: 0;
+  }
+  .access-table tbody :is(td, th) {
+    padding: 0;
+    min-width: 0;
+  }
+  .account-cell { grid-area: account; }
+  .roles-cell { grid-area: roles; }
+  .status-cell { grid-area: status; }
+  .actions-cell { grid-area: actions; }
+  .mobile-label {
+    display: block;
+    margin-bottom: .15rem;
+  }
+  .edit-action,
+  .state-action {
+    min-height: 44px;
+  }
+  .access-actions {
+    column-gap: .8rem;
+  }
+}
+/* La confirmation reste dans la langue du compte rendu affiché. Le dialogue natif rend le
+   reste de la liste inerte et restitue le focus à la commande utilisée après annulation. */
+dialog { width: min(28rem, calc(100% - 2rem)); padding: 1.25rem; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
+dialog::backdrop { background: #05294480; }
+dialog p { margin: .8rem 0; overflow-wrap: anywhere; }
+dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1.25rem; }

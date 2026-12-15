@@ -2,10 +2,29 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "projects": {
-    "nao-gestion-audit": {
+    "frontend": {
       "projectType": "application",
       "root": "",
-      "sourceRoot": "src"
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.json",
+            "index": "src/index.html",
+            "assets": [{ "glob": "*.svg", "input": "public/assets/languages", "output": "assets/languages" }],
+            "styles": ["src/styles.css"],
+            "outputPath": "dist/frontend",
+            "optimization": {
+              "scripts": true,
+              "styles": { "minify": true, "inlineCritical": false },
+              "fonts": false
+            },
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }

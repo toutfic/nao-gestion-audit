@@ -1,4 +1,4 @@
-package __MODEL_PACKAGE__
+package __MARKER_PACKAGE__
 
 /**
  * Identité transférable d'un concept reconnu comme ressource dans le modèle métier.

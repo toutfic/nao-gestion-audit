@@ -1,6 +1,8 @@
 package __EXCEPTION_PACKAGE__.impl;
 
-import __EXCEPTION_PACKAGE__.ExceptionLogService;
+import __EXCEPTION_PACKAGE__.ExceptionOriginResolver;
+import __EXCEPTION_PACKAGE__.ExceptionReportRegistry;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.ErrorHandler;
 
@@ -11,17 +13,21 @@ import org.springframework.util.ErrorHandler;
  * La configuration injecte ErrorHandler avec le qualifier schedulerErrorHandler,
  * sans importer cette classe interne depuis un autre domaine.
  */
+@Slf4j
 @Component("schedulerErrorHandler")
 public class SchedulerErrorHandler implements ErrorHandler {
 
-    private final ExceptionLogService exceptionLogService;
+    private final ExceptionReportRegistry reports;
 
-    public SchedulerErrorHandler(ExceptionLogService exceptionLogService) {
-        this.exceptionLogService = exceptionLogService;
+    public SchedulerErrorHandler(ExceptionReportRegistry reports) {
+        this.reports = reports;
     }
 
     @Override
     public void handleError(Throwable exception) {
-        exceptionLogService.failed("Échec du traitement planifié.", exception);
+        if (log.isErrorEnabled() && reports.claimFailure(exception)) {
+            log.error("{} [exceptionOrigin={}]", "Échec du traitement planifié.",
+                    ExceptionOriginResolver.resolve(exception), exception);
+        }
     }
 }

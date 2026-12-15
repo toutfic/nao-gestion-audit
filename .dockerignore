@@ -1,0 +1,22 @@
+# Seules les sources de l'application entrent dans le contexte de construction.
+**
+!Dockerfile
+!backend/
+!backend/pom.xml
+!backend/src/
+!backend/src/**
+!frontend/
+!frontend/package*.json
+!frontend/angular.json
+!frontend/tsconfig*.json
+!frontend/src/
+!frontend/src/**
+!frontend/public/
+!frontend/public/**
+# Une réinclusion de répertoire pourrait réintégrer ses descendants locaux.
+**/node_modules
+**/.angular
+**/dist
+**/target
+**/.DS_Store
+codespace/.local

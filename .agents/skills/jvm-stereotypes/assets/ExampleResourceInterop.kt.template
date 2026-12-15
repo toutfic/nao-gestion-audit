@@ -1,4 +1,4 @@
-package __RESOURCE_PACKAGE__
+package __MODEL_PACKAGE__
 
 import __MARKER_PACKAGE__.Resource
 

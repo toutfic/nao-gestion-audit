@@ -6,6 +6,7 @@ import __REQUEST_PACKAGE__.__REQUEST_TYPE__
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Callable
 import java.util.concurrent.Future
+import lombok.extern.slf4j.Slf4j
 import org.springframework.scheduling.annotation.Async
 import org.springframework.stereotype.Service
 
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service
  * La classe et la méthode sont ouvertes sans dépendre d'un plugin de compilation.
  * Remplacer les paramètres __...__ avant d'intégrer ce modèle.
  */
+@Slf4j
 @Service
 open class __ASYNC_SERVICE_TYPE__(
     private val service: __BUSINESS_SERVICE_TYPE__,
@@ -33,6 +35,8 @@ open class __ASYNC_SERVICE_TYPE__(
         val result: Boolean = backgroundExecutionService.execute(
             "__TASK_OPERATION__", Callable { service.__BUSINESS_METHOD__(request) },
         )
+        // Distinguer un résultat métier négatif d'un échec, sans exposer le contenu de la demande.
+        log.debug("Traitement asynchrone terminé [opération={}, résultat={}]", "__TASK_OPERATION__", result)
         return CompletableFuture.completedFuture(result)
     }
 }

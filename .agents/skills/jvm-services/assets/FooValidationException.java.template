@@ -4,8 +4,8 @@ import __EXCEPTION_PACKAGE__.BusinessException;
 
 /**
  * Spécialise les refus métier du CRUD sans introduire une nouvelle famille racine.
- * Le code et les arguments restent indépendants de la langue et du protocole ;
- * le handler central BusinessException produit la réponse traduite et la trace.
+ * Le handler commun de BusinessException journalise le refus et transmet
+ * au front le code et les arguments publics pour traduction côté client.
  */
 public class FooValidationException extends BusinessException {
 

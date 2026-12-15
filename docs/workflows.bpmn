@@ -1,0 +1,446 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="AuditWorkspace" targetNamespace="urn:calinfo:nao:audit">
+  <!-- Vues de lecture du fonctionnement V1. Chaque demande d'information a son propre cycle.
+       Les règles d'autorisation et de transition sont exécutées par le service de mission. -->
+  <bpmn:process id="Receipt" name="Receipt and allocation" isExecutable="false">
+    <bpmn:startEvent id="Receipt_Start" name="Statements available">
+      <bpmn:outgoing>Receipt_Start_Submit</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Receipt_Submit" name="Auditee or Registry submits statements">
+      <bpmn:incoming>Receipt_Start_Submit</bpmn:incoming>
+      <bpmn:outgoing>Receipt_Submit_Receive</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Receipt_Receive" name="Record receipt and apply approved portfolio">
+      <bpmn:incoming>Receipt_Submit_Receive</bpmn:incoming>
+      <bpmn:outgoing>Receipt_Receive_Assign</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Receipt_Assign" name="Divisional head assigns the team">
+      <bpmn:incoming>Receipt_Receive_Assign</bpmn:incoming>
+      <bpmn:outgoing>Receipt_Assign_End</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Receipt_End" name="Planning opened">
+      <bpmn:incoming>Receipt_Assign_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Receipt_Start_Submit" sourceRef="Receipt_Start" targetRef="Receipt_Submit"/>
+    <bpmn:sequenceFlow id="Receipt_Submit_Receive" sourceRef="Receipt_Submit" targetRef="Receipt_Receive"/>
+    <bpmn:sequenceFlow id="Receipt_Receive_Assign" sourceRef="Receipt_Receive" targetRef="Receipt_Assign"/>
+    <bpmn:sequenceFlow id="Receipt_Assign_End" sourceRef="Receipt_Assign" targetRef="Receipt_End"/>
+  </bpmn:process>
+  <bpmn:process id="Plan" name="Audit plan approval" isExecutable="false">
+    <bpmn:startEvent id="Plan_Start" name="Team assigned">
+      <bpmn:outgoing>Plan_Start_Prepare</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Plan_Prepare" name="Team prepares or revises the plan">
+      <bpmn:incoming>Plan_Start_Prepare</bpmn:incoming>
+      <bpmn:incoming>Plan_Decide_Prepare</bpmn:incoming>
+      <bpmn:outgoing>Plan_Prepare_Submit</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Plan_Submit" name="Team leader or head submits the plan">
+      <bpmn:incoming>Plan_Prepare_Submit</bpmn:incoming>
+      <bpmn:outgoing>Plan_Submit_Review</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Plan_Review" name="Monitoring Committee reviews the plan">
+      <bpmn:incoming>Plan_Submit_Review</bpmn:incoming>
+      <bpmn:outgoing>Plan_Review_Decide</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Plan_Decide" name="Approved?">
+      <bpmn:incoming>Plan_Review_Decide</bpmn:incoming>
+      <bpmn:outgoing>Plan_Decide_End</bpmn:outgoing>
+      <bpmn:outgoing>Plan_Decide_Prepare</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Plan_End" name="Fieldwork authorised">
+      <bpmn:incoming>Plan_Decide_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Plan_Start_Prepare" sourceRef="Plan_Start" targetRef="Plan_Prepare"/>
+    <bpmn:sequenceFlow id="Plan_Prepare_Submit" sourceRef="Plan_Prepare" targetRef="Plan_Submit"/>
+    <bpmn:sequenceFlow id="Plan_Submit_Review" sourceRef="Plan_Submit" targetRef="Plan_Review"/>
+    <bpmn:sequenceFlow id="Plan_Review_Decide" sourceRef="Plan_Review" targetRef="Plan_Decide"/>
+    <bpmn:sequenceFlow id="Plan_Decide_End" sourceRef="Plan_Decide" targetRef="Plan_End" name="Yes"/>
+    <bpmn:sequenceFlow id="Plan_Decide_Prepare" sourceRef="Plan_Decide" targetRef="Plan_Prepare" name="Returned with reasons"/>
+  </bpmn:process>
+  <bpmn:process id="Request" name="Online information request" isExecutable="false">
+    <bpmn:startEvent id="Request_Start" name="Information needed">
+      <bpmn:outgoing>Request_Start_Open</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Request_Open" name="Audit team records the request">
+      <bpmn:incoming>Request_Start_Open</bpmn:incoming>
+      <bpmn:outgoing>Request_Open_Evidence</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Request_Evidence" name="Auditee prepares its answer and supporting files">
+      <bpmn:incoming>Request_Open_Evidence</bpmn:incoming>
+      <bpmn:outgoing>Request_Evidence_Answer</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Request_Answer" name="Auditee submits its answer">
+      <bpmn:incoming>Request_Evidence_Answer</bpmn:incoming>
+      <bpmn:outgoing>Request_Answer_Track</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Request_Track" name="Link response to the request and assignment">
+      <bpmn:incoming>Request_Answer_Track</bpmn:incoming>
+      <bpmn:outgoing>Request_Track_End</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Request_End" name="Answer recorded">
+      <bpmn:incoming>Request_Track_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Request_Start_Open" sourceRef="Request_Start" targetRef="Request_Open"/>
+    <bpmn:sequenceFlow id="Request_Open_Evidence" sourceRef="Request_Open" targetRef="Request_Evidence"/>
+    <bpmn:sequenceFlow id="Request_Evidence_Answer" sourceRef="Request_Evidence" targetRef="Request_Answer"/>
+    <bpmn:sequenceFlow id="Request_Answer_Track" sourceRef="Request_Answer" targetRef="Request_Track"/>
+    <bpmn:sequenceFlow id="Request_Track_End" sourceRef="Request_Track" targetRef="Request_End"/>
+  </bpmn:process>
+  <bpmn:process id="Outputs" name="Outputs and Registry filing" isExecutable="false">
+    <bpmn:startEvent id="Outputs_Start" name="Fieldwork complete">
+      <bpmn:outgoing>Outputs_Start_Prepare</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Outputs_Prepare" name="Prepare or replace a deliverable version">
+      <bpmn:incoming>Outputs_Start_Prepare</bpmn:incoming>
+      <bpmn:incoming>Outputs_Opinion_Prepare</bpmn:incoming>
+      <bpmn:incoming>Outputs_Ready_Prepare</bpmn:incoming>
+      <bpmn:outgoing>Outputs_Prepare_Rule</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Outputs_Rule" name="Independent review required?">
+      <bpmn:incoming>Outputs_Prepare_Rule</bpmn:incoming>
+      <bpmn:outgoing>Outputs_Rule_Issue</bpmn:outgoing>
+      <bpmn:outgoing>Outputs_Rule_Submit</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Outputs_Submit" name="Team leader or head submits this version">
+      <bpmn:incoming>Outputs_Rule_Submit</bpmn:incoming>
+      <bpmn:outgoing>Outputs_Submit_Review</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Outputs_Review" name="Independent committee member reviews this version">
+      <bpmn:incoming>Outputs_Submit_Review</bpmn:incoming>
+      <bpmn:outgoing>Outputs_Review_Opinion</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Outputs_Opinion" name="Approved?">
+      <bpmn:incoming>Outputs_Review_Opinion</bpmn:incoming>
+      <bpmn:outgoing>Outputs_Opinion_Issue</bpmn:outgoing>
+      <bpmn:outgoing>Outputs_Opinion_Prepare</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Outputs_Issue" name="Team leader or head issues this version">
+      <bpmn:incoming>Outputs_Rule_Issue</bpmn:incoming>
+      <bpmn:incoming>Outputs_Opinion_Issue</bpmn:incoming>
+      <bpmn:outgoing>Outputs_Issue_Ready</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Outputs_Ready" name="All required outputs issued?">
+      <bpmn:incoming>Outputs_Issue_Ready</bpmn:incoming>
+      <bpmn:outgoing>Outputs_Ready_File</bpmn:outgoing>
+      <bpmn:outgoing>Outputs_Ready_Prepare</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Outputs_File" name="Registry files the sealed dossier">
+      <bpmn:incoming>Outputs_Ready_File</bpmn:incoming>
+      <bpmn:outgoing>Outputs_File_Close</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Outputs_Close" name="Registry records closure">
+      <bpmn:incoming>Outputs_File_Close</bpmn:incoming>
+      <bpmn:outgoing>Outputs_Close_End</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Outputs_End" name="Assignment closed">
+      <bpmn:incoming>Outputs_Close_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Outputs_Start_Prepare" sourceRef="Outputs_Start" targetRef="Outputs_Prepare"/>
+    <bpmn:sequenceFlow id="Outputs_Prepare_Rule" sourceRef="Outputs_Prepare" targetRef="Outputs_Rule"/>
+    <bpmn:sequenceFlow id="Outputs_Rule_Issue" sourceRef="Outputs_Rule" targetRef="Outputs_Issue" name="Direct issue"/>
+    <bpmn:sequenceFlow id="Outputs_Rule_Submit" sourceRef="Outputs_Rule" targetRef="Outputs_Submit" name="Review required"/>
+    <bpmn:sequenceFlow id="Outputs_Submit_Review" sourceRef="Outputs_Submit" targetRef="Outputs_Review"/>
+    <bpmn:sequenceFlow id="Outputs_Review_Opinion" sourceRef="Outputs_Review" targetRef="Outputs_Opinion"/>
+    <bpmn:sequenceFlow id="Outputs_Opinion_Issue" sourceRef="Outputs_Opinion" targetRef="Outputs_Issue" name="Approved"/>
+    <bpmn:sequenceFlow id="Outputs_Opinion_Prepare" sourceRef="Outputs_Opinion" targetRef="Outputs_Prepare" name="Returned with reason; replace the version"/>
+    <bpmn:sequenceFlow id="Outputs_Issue_Ready" sourceRef="Outputs_Issue" targetRef="Outputs_Ready"/>
+    <bpmn:sequenceFlow id="Outputs_Ready_File" sourceRef="Outputs_Ready" targetRef="Outputs_File" name="Yes"/>
+    <bpmn:sequenceFlow id="Outputs_File_Close" sourceRef="Outputs_File" targetRef="Outputs_Close"/>
+    <bpmn:sequenceFlow id="Outputs_Close_End" sourceRef="Outputs_Close" targetRef="Outputs_End"/>
+    <bpmn:sequenceFlow id="Outputs_Ready_Prepare" sourceRef="Outputs_Ready" targetRef="Outputs_Prepare" name="Further output required"/>
+  </bpmn:process>
+  <bpmn:process id="Progress" name="Status reporting" isExecutable="false">
+    <bpmn:startEvent id="Progress_Start" name="Register requested">
+      <bpmn:outgoing>Progress_Start_Scope</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Progress_Scope" name="Apply the signed-in user's access scope">
+      <bpmn:incoming>Progress_Start_Scope</bpmn:incoming>
+      <bpmn:outgoing>Progress_Scope_Filter</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Progress_Filter" name="Select search and stage filters">
+      <bpmn:incoming>Progress_Scope_Filter</bpmn:incoming>
+      <bpmn:outgoing>Progress_Filter_Read</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Progress_Read" name="Read persisted status and authorised records">
+      <bpmn:incoming>Progress_Filter_Read</bpmn:incoming>
+      <bpmn:outgoing>Progress_Read_Inspect</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Progress_Inspect" name="Inspect a file or export the selection">
+      <bpmn:incoming>Progress_Read_Inspect</bpmn:incoming>
+      <bpmn:outgoing>Progress_Inspect_End</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Progress_End" name="Progress reviewed">
+      <bpmn:incoming>Progress_Inspect_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Progress_Start_Scope" sourceRef="Progress_Start" targetRef="Progress_Scope"/>
+    <bpmn:sequenceFlow id="Progress_Scope_Filter" sourceRef="Progress_Scope" targetRef="Progress_Filter"/>
+    <bpmn:sequenceFlow id="Progress_Filter_Read" sourceRef="Progress_Filter" targetRef="Progress_Read"/>
+    <bpmn:sequenceFlow id="Progress_Read_Inspect" sourceRef="Progress_Read" targetRef="Progress_Inspect"/>
+    <bpmn:sequenceFlow id="Progress_Inspect_End" sourceRef="Progress_Inspect" targetRef="Progress_End"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="ReceiptDiagram" name="Receipt and allocation">
+    <bpmndi:BPMNPlane id="ReceiptPlane" bpmnElement="Receipt">
+      <bpmndi:BPMNShape id="Receipt_StartShape" bpmnElement="Receipt_Start">
+        <dc:Bounds x="100" y="121" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Receipt_SubmitShape" bpmnElement="Receipt_Submit">
+        <dc:Bounds x="320" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Receipt_ReceiveShape" bpmnElement="Receipt_Receive">
+        <dc:Bounds x="540" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Receipt_AssignShape" bpmnElement="Receipt_Assign">
+        <dc:Bounds x="760" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Receipt_EndShape" bpmnElement="Receipt_End">
+        <dc:Bounds x="980" y="121" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Receipt_Start_SubmitEdge" bpmnElement="Receipt_Start_Submit">
+        <di:waypoint x="138" y="140"/>
+        <di:waypoint x="320" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Receipt_Submit_ReceiveEdge" bpmnElement="Receipt_Submit_Receive">
+        <di:waypoint x="475" y="140"/>
+        <di:waypoint x="540" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Receipt_Receive_AssignEdge" bpmnElement="Receipt_Receive_Assign">
+        <di:waypoint x="695" y="140"/>
+        <di:waypoint x="760" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Receipt_Assign_EndEdge" bpmnElement="Receipt_Assign_End">
+        <di:waypoint x="915" y="140"/>
+        <di:waypoint x="980" y="140"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="PlanDiagram" name="Audit plan approval">
+    <bpmndi:BPMNPlane id="PlanPlane" bpmnElement="Plan">
+      <bpmndi:BPMNShape id="Plan_StartShape" bpmnElement="Plan_Start">
+        <dc:Bounds x="100" y="121" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Plan_PrepareShape" bpmnElement="Plan_Prepare">
+        <dc:Bounds x="320" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Plan_SubmitShape" bpmnElement="Plan_Submit">
+        <dc:Bounds x="540" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Plan_ReviewShape" bpmnElement="Plan_Review">
+        <dc:Bounds x="760" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Plan_DecideShape" bpmnElement="Plan_Decide">
+        <dc:Bounds x="980" y="114" width="52" height="52"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Plan_EndShape" bpmnElement="Plan_End">
+        <dc:Bounds x="1200" y="121" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Plan_Start_PrepareEdge" bpmnElement="Plan_Start_Prepare">
+        <di:waypoint x="138" y="140"/>
+        <di:waypoint x="320" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Plan_Prepare_SubmitEdge" bpmnElement="Plan_Prepare_Submit">
+        <di:waypoint x="475" y="140"/>
+        <di:waypoint x="540" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Plan_Submit_ReviewEdge" bpmnElement="Plan_Submit_Review">
+        <di:waypoint x="695" y="140"/>
+        <di:waypoint x="760" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Plan_Review_DecideEdge" bpmnElement="Plan_Review_Decide">
+        <di:waypoint x="915" y="140"/>
+        <di:waypoint x="980" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Plan_Decide_EndEdge" bpmnElement="Plan_Decide_End">
+        <di:waypoint x="1032" y="140"/>
+        <di:waypoint x="1200" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Plan_Decide_PrepareEdge" bpmnElement="Plan_Decide_Prepare">
+        <di:waypoint x="1006" y="166"/>
+        <di:waypoint x="1006" y="255"/>
+        <di:waypoint x="397.5" y="255"/>
+        <di:waypoint x="397.5" y="180"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="RequestDiagram" name="Online information request">
+    <bpmndi:BPMNPlane id="RequestPlane" bpmnElement="Request">
+      <bpmndi:BPMNShape id="Request_StartShape" bpmnElement="Request_Start">
+        <dc:Bounds x="100" y="121" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Request_OpenShape" bpmnElement="Request_Open">
+        <dc:Bounds x="320" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Request_EvidenceShape" bpmnElement="Request_Evidence">
+        <dc:Bounds x="540" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Request_AnswerShape" bpmnElement="Request_Answer">
+        <dc:Bounds x="760" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Request_TrackShape" bpmnElement="Request_Track">
+        <dc:Bounds x="980" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Request_EndShape" bpmnElement="Request_End">
+        <dc:Bounds x="1200" y="121" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Request_Start_OpenEdge" bpmnElement="Request_Start_Open">
+        <di:waypoint x="138" y="140"/>
+        <di:waypoint x="320" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Request_Open_EvidenceEdge" bpmnElement="Request_Open_Evidence">
+        <di:waypoint x="475" y="140"/>
+        <di:waypoint x="540" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Request_Evidence_AnswerEdge" bpmnElement="Request_Evidence_Answer">
+        <di:waypoint x="695" y="140"/>
+        <di:waypoint x="760" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Request_Answer_TrackEdge" bpmnElement="Request_Answer_Track">
+        <di:waypoint x="915" y="140"/>
+        <di:waypoint x="980" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Request_Track_EndEdge" bpmnElement="Request_Track_End">
+        <di:waypoint x="1135" y="140"/>
+        <di:waypoint x="1200" y="140"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="OutputsDiagram" name="Outputs and Registry filing">
+    <bpmndi:BPMNPlane id="OutputsPlane" bpmnElement="Outputs">
+      <bpmndi:BPMNShape id="Outputs_StartShape" bpmnElement="Outputs_Start">
+        <dc:Bounds x="70" y="121" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Outputs_PrepareShape" bpmnElement="Outputs_Prepare">
+        <dc:Bounds x="180" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Outputs_RuleShape" bpmnElement="Outputs_Rule">
+        <dc:Bounds x="442" y="114" width="52" height="52"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Outputs_SubmitShape" bpmnElement="Outputs_Submit">
+        <dc:Bounds x="390" y="260" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Outputs_ReviewShape" bpmnElement="Outputs_Review">
+        <dc:Bounds x="656" y="260" width="165" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Outputs_OpinionShape" bpmnElement="Outputs_Opinion">
+        <dc:Bounds x="925" y="274" width="52" height="52"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Outputs_IssueShape" bpmnElement="Outputs_Issue">
+        <dc:Bounds x="874" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Outputs_ReadyShape" bpmnElement="Outputs_Ready">
+        <dc:Bounds x="1150" y="114" width="52" height="52"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Outputs_FileShape" bpmnElement="Outputs_File">
+        <dc:Bounds x="1320" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Outputs_CloseShape" bpmnElement="Outputs_Close">
+        <dc:Bounds x="1550" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Outputs_EndShape" bpmnElement="Outputs_End">
+        <dc:Bounds x="1780" y="121" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Outputs_Start_PrepareEdge" bpmnElement="Outputs_Start_Prepare">
+        <di:waypoint x="108" y="140"/>
+        <di:waypoint x="180" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Prepare_RuleEdge" bpmnElement="Outputs_Prepare_Rule">
+        <di:waypoint x="335" y="140"/>
+        <di:waypoint x="442" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Rule_IssueEdge" bpmnElement="Outputs_Rule_Issue">
+        <di:waypoint x="494" y="140"/>
+        <di:waypoint x="874" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Rule_SubmitEdge" bpmnElement="Outputs_Rule_Submit">
+        <di:waypoint x="468" y="166"/>
+        <di:waypoint x="468" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Submit_ReviewEdge" bpmnElement="Outputs_Submit_Review">
+        <di:waypoint x="545" y="300"/>
+        <di:waypoint x="656" y="300"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Review_OpinionEdge" bpmnElement="Outputs_Review_Opinion">
+        <di:waypoint x="821" y="300"/>
+        <di:waypoint x="925" y="300"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Opinion_IssueEdge" bpmnElement="Outputs_Opinion_Issue">
+        <di:waypoint x="951" y="274"/>
+        <di:waypoint x="951" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Opinion_PrepareEdge" bpmnElement="Outputs_Opinion_Prepare">
+        <di:waypoint x="951" y="326"/>
+        <di:waypoint x="951" y="412"/>
+        <di:waypoint x="258" y="412"/>
+        <di:waypoint x="258" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Issue_ReadyEdge" bpmnElement="Outputs_Issue_Ready">
+        <di:waypoint x="1029" y="140"/>
+        <di:waypoint x="1150" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Ready_FileEdge" bpmnElement="Outputs_Ready_File">
+        <di:waypoint x="1202" y="140"/>
+        <di:waypoint x="1320" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_File_CloseEdge" bpmnElement="Outputs_File_Close">
+        <di:waypoint x="1475" y="140"/>
+        <di:waypoint x="1550" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Close_EndEdge" bpmnElement="Outputs_Close_End">
+        <di:waypoint x="1705" y="140"/>
+        <di:waypoint x="1780" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Outputs_Ready_PrepareEdge" bpmnElement="Outputs_Ready_Prepare">
+        <di:waypoint x="1176" y="114"/>
+        <di:waypoint x="1176" y="40"/>
+        <di:waypoint x="258" y="40"/>
+        <di:waypoint x="258" y="100"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="ProgressDiagram" name="Status reporting">
+    <bpmndi:BPMNPlane id="ProgressPlane" bpmnElement="Progress">
+      <bpmndi:BPMNShape id="Progress_StartShape" bpmnElement="Progress_Start">
+        <dc:Bounds x="100" y="121" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Progress_ScopeShape" bpmnElement="Progress_Scope">
+        <dc:Bounds x="320" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Progress_FilterShape" bpmnElement="Progress_Filter">
+        <dc:Bounds x="540" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Progress_ReadShape" bpmnElement="Progress_Read">
+        <dc:Bounds x="760" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Progress_InspectShape" bpmnElement="Progress_Inspect">
+        <dc:Bounds x="980" y="100" width="155" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Progress_EndShape" bpmnElement="Progress_End">
+        <dc:Bounds x="1200" y="121" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Progress_Start_ScopeEdge" bpmnElement="Progress_Start_Scope">
+        <di:waypoint x="138" y="140"/>
+        <di:waypoint x="320" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Progress_Scope_FilterEdge" bpmnElement="Progress_Scope_Filter">
+        <di:waypoint x="475" y="140"/>
+        <di:waypoint x="540" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Progress_Filter_ReadEdge" bpmnElement="Progress_Filter_Read">
+        <di:waypoint x="695" y="140"/>
+        <di:waypoint x="760" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Progress_Read_InspectEdge" bpmnElement="Progress_Read_Inspect">
+        <di:waypoint x="915" y="140"/>
+        <di:waypoint x="980" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Progress_Inspect_EndEdge" bpmnElement="Progress_Inspect_End">
+        <di:waypoint x="1135" y="140"/>
+        <di:waypoint x="1200" y="140"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

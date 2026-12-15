@@ -1,19 +1,21 @@
 package __PACKAGE__.impl;
 
-import __PACKAGE__.DynamicListDto;
-import __PACKAGE__.FooApiResource;
+import __MARKER_PACKAGE__.DynamicListDto;
+import __PACKAGE__.FooResource;
 import __PACKAGE__.FooEntity;
 import __PACKAGE__.FooNotFoundException;
 import __PACKAGE__.FooReadRepository;
 import __PACKAGE__.FooService;
 import __PACKAGE__.FooValidationException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Porte les règles du cas d'usage et les unités de travail de cet exemple CRUD.
+ * Les DEBUG décrivent les décisions sans exposer le libellé ni les identifiants.
+ * Un enregistrement demandé au repository ne garantit pas encore le commit.
  * L'identifiant est généré à la création ; pour la mise à jour, celui de l'URL
  * fait autorité et un identifiant fourni dans le corps doit lui correspondre.
  * Le libellé obligatoire est une règle illustrative à adapter au domaine réel.
@@ -22,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
  * ne référence cette classe. Les lectures passent par le contrat public de lecture,
  * les écritures par le repository interne, dans la même transaction du service.
  */
+@Slf4j
 @Service
 public class FooServiceImpl implements FooService {
 
@@ -39,11 +42,13 @@ public class FooServiceImpl implements FooService {
 
     @Override
     @Transactional
-    public FooApiResource create(FooApiResource resource) {
+    public FooResource create(FooResource resource) {
         validateLabel(resource);
         if (resource.getId() != null) {
+            log.debug("Création de Foo refusée, identifiant déjà fourni");
             throw new FooValidationException("foo.id.generated");
         }
+        log.debug("Création de Foo avec identifiant généré");
         FooEntity entity = fooConverter.toEntity(resource);
         FooEntity savedEntity = fooWriteRepository.save(entity);
         return fooConverter.toResource(savedEntity);
@@ -51,26 +56,29 @@ public class FooServiceImpl implements FooService {
 
     @Override
     @Transactional(readOnly = true)
-    public FooApiResource read(Long id) {
+    public FooResource read(Long id) {
         return fooConverter.toResource(requireExisting(id));
     }
 
     /**
-     * Borne la charge de cet exemple avant l'accès aux données : limites à adapter
-     * au projet. Le tri unique par id stabilise l'ordre des pages ; start reste
-     * un décalage exact, même lorsqu'il n'est pas un multiple de limit.
+     * Le service construit un Pageable sans tri à partir des seules bornes validées.
+     * Le repository fixe l'ordre par identifiant croissant. L'adaptateur interne
+     * préserve le décalage exact même si start n'est pas un multiple de limit.
      * Cette liste sans filtre rapporte le total de tous les Foo ; un futur filtre
      * devra être appliqué identiquement au contenu et au comptage.
      */
     @Override
     @Transactional(readOnly = true)
-    public DynamicListDto<FooApiResource> list(int start, int limit) {
+    public DynamicListDto<FooResource> list(int start, int limit) {
         if (start < 0 || limit < 1 || limit > 200) {
+            log.debug("Pagination de Foo refusée [start={}, limit={}]", start, limit);
             throw new FooValidationException("foo.pagination.invalid");
         }
-        Page<FooEntity> page = fooReadRepository.findAll(
-                new OffsetPageable(start, limit, Sort.by(Sort.Direction.ASC, "id")));
-        DynamicListDto<FooApiResource> result = new DynamicListDto<>();
+        log.debug("Pagination de Foo acceptée [start={}, limit={}]", start, limit);
+        Page<FooEntity> page = fooReadRepository.findAllByOrderByIdAsc(
+                new OffsetPageable(start, limit));
+        log.debug("Page de Foo lue [taille={}, total={}]", page.getNumberOfElements(), page.getTotalElements());
+        DynamicListDto<FooResource> result = new DynamicListDto<>();
         for (FooEntity entity : page.getContent()) {
             result.getData().add(fooConverter.toResource(entity));
         }
@@ -80,11 +88,14 @@ public class FooServiceImpl implements FooService {
 
     @Override
     @Transactional
-    public FooApiResource update(Long id, FooApiResource resource) {
+    public FooResource update(Long id, FooResource resource) {
         validateLabel(resource);
-        if (resource.getId() != null && !resource.getId().equals(id)) {
+        Long bodyId = resource.getId();
+        if (bodyId != null && !bodyId.equals(id)) {
+            log.debug("Modification de Foo refusée, identifiants du corps et du chemin différents");
             throw new FooValidationException("foo.id.mismatch");
         }
+        log.debug("Modification de Foo avec l'identifiant du chemin [idDansCorps={}]", bodyId != null);
         // Modifier l'entité chargée préserve son identité et les champs non exposés.
         FooEntity entity = requireExisting(id);
         fooConverter.copyToEntity(resource, entity);
@@ -100,13 +111,16 @@ public class FooServiceImpl implements FooService {
 
     /** Centralise l'absence métier sans dépendre d'un statut HTTP. */
     private FooEntity requireExisting(Long id) {
-        return fooReadRepository.findById(id)
-                .orElseThrow(() -> new FooNotFoundException(id));
+        var existing = fooReadRepository.findById(id);
+        log.debug("Recherche de Foo par identifiant [trouvé={}]", existing.isPresent());
+        return existing.orElseThrow(() -> new FooNotFoundException(id));
     }
 
     /** La validation reste métier ; le convertisseur copie les valeurs sans les normaliser. */
-    private void validateLabel(FooApiResource resource) {
-        if (resource.getLabel() == null || resource.getLabel().isBlank()) {
+    private void validateLabel(FooResource resource) {
+        String label = resource.getLabel();
+        if (label == null || label.isBlank()) {
+            log.debug("Libellé de Foo refusé [absent={}]", label == null);
             throw new FooValidationException("foo.label.required");
         }
     }

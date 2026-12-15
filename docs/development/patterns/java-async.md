@@ -48,8 +48,10 @@ public ; cette adaptation ne transforme pas le point d'entrée en coroutine.
 
 BackgroundExecutionService est le contrat public du
 [pattern des exceptions](jvm-exceptions.md), injecté avec le service métier.
-Il exécute le Callable sur le thread worker courant, journalise l'échec une fois
-en ERROR puis le laisse échouer dans le Future. Kotlin importe aussi
+Il exécute le Callable sur le thread worker courant et journalise l'échec une
+fois en ERROR avec son propre logger avant de le propager dans le Future.
+Le nom d'opération et `exceptionOrigin` distinguent les traitements observés
+par le même composant. Kotlin importe aussi
 java.util.concurrent.Callable. Remplacer request.process par un nom d'opération
 explicite ; aucune tâche ni thread supplémentaire n'est créé par ce traitement.
 

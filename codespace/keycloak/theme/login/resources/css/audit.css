@@ -1,0 +1,46 @@
+/* Les teintes prolongent la navigation Angular. Le formulaire et son comportement
+   restent gérés par le serveur d'identité, y compris les erreurs et les libellés. */
+:root {
+  color-scheme: light;
+  --audit-ink: #00385e;
+  --audit-paper: #f4f5f1;
+  --audit-accent: #ffbc7d;
+  --audit-teal: #087470;
+}
+body, .pf-v5-c-login {
+  min-height: 100vh;
+  min-height: 100svh;
+  background: linear-gradient(150deg, var(--audit-ink) 0 37%, #edf1ed 37% 100%);
+  font-family: system-ui, sans-serif;
+}
+.pf-v5-c-login__container {
+  width: min(100% - 2rem, 31rem);
+  margin-inline: auto;
+}
+#kc-header, .pf-v5-c-login__header {
+  color: white;
+  font-family: Georgia, serif;
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  letter-spacing: -.025em;
+}
+#kc-header-wrapper { padding: 0 0 1rem; color: white; }
+.pf-v5-c-login__main {
+  overflow: hidden;
+  border-top: 5px solid var(--audit-accent);
+  border-radius: 12px;
+  box-shadow: 0 16px 52px rgb(0 39 61 / 16%);
+}
+#kc-page-title { color: var(--audit-ink); font-family: Georgia, serif; }
+.pf-v5-c-button.pf-m-primary {
+  background-color: var(--audit-ink);
+  border-radius: 6px;
+}
+.pf-v5-c-button.pf-m-primary:hover { background-color: #11577b; }
+.pf-v5-c-button:focus-visible, input:focus-visible {
+  outline: 3px solid var(--audit-teal);
+  outline-offset: 3px;
+}
+@media (max-width: 35rem) {
+  .pf-v5-c-login__container { padding-block: 1.5rem; }
+  .pf-v5-c-login__main { padding-inline: .3rem; }
+}

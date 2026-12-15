@@ -1,0 +1,235 @@
+<a class="back" href="#/assignments"><span aria-hidden="true">←</span> {{ t.back }}</a>
+@if (item(); as a) {
+  <header class="page-heading">
+    <div>
+      <p class="mono">{{ a.reference }} <span class="divider">/</span> {{ a.period }}</p>
+      <h1>{{ a.organisation }}</h1>
+      <p>{{ a.division }}</p>
+    </div>
+    <span class="badge large" [attr.data-stage]="a.status">{{ label(a.status) }}</span>
+  </header>
+  <nav class="tabs" [attr.aria-label]="t.details">
+    @for (k of tabs; track k) {
+      <button
+        [class.active]="tab() === k"
+        [attr.aria-current]="tab() === k ? 'page' : null"
+        (click)="tab.set(k)"
+      >
+        {{ t[k] }}
+        @if (k === 'requests') {
+          <small>{{ a.requests.length }}</small>
+        }
+        @if (k === 'documents') {
+          <small>{{ a.documents.length }}</small>
+        }
+      </button>
+    }
+  </nav>
+  @switch (tab()) {
+    @case ('overview') {
+      <div class="detail-grid">
+        <section class="surface pad">
+          @if (a.receiptFields?.fields?.length) {
+            <h2>{{ t.receiptFields }}</h2>
+            <dl class="facts">
+              @for (field of a.receiptFields!.fields; track field.key) {
+                <dt>{{ field.label }}</dt><dd>{{ field.value || '—' }}</dd>
+              }
+            </dl><hr />
+          }
+          <h2>{{ t.plan }}</h2>
+          <p class="prose" [class.muted]="!a.plan">{{ a.plan || t.noPlan }}</p>
+          @if (a.registryReference) {
+            <h3>{{ t.registryRef }}</h3>
+            <p>{{ a.registryReference }}</p>
+          }
+          <hr />
+          <h2>{{ t.team }}</h2>
+          <dl class="facts">
+            <dt>{{ t.divisionHead }}</dt>
+            <dd>{{ person(a.divisionHead) }}</dd>
+            <dt>{{ t.leader }}</dt>
+            <dd>{{ a.teamLeader ? person(a.teamLeader) : t.unassigned }}</dd>
+            <dt>{{ t.auditors }}</dt>
+            <dd>
+              @for (id of a.auditors; track id) {
+                <span class="person-name">{{ person(id) }}</span>
+              } @empty {
+                {{ t.unassigned }}
+              }
+            </dd>
+          </dl>
+        </section>
+        <aside class="surface pad action-panel">
+          <h2>{{ t.availableActions }}</h2>
+          @for (code of overviewActions(a); track code) {
+            <button class="action-button" (click)="act(code)">
+              {{ label(code) }} <span aria-hidden="true">→</span>
+            </button>
+          } @empty {
+            @if (!a.actions.length) {
+              <p class="muted">{{ t.noActions }}</p>
+            }
+          }
+          @if (a.actions.includes('OPEN_REQUEST') || a.actions.includes('ANSWER_REQUEST')) {
+            <button class="action-button" (click)="tab.set('requests')">
+              {{ t.viewRequests }} <span aria-hidden="true">→</span>
+            </button>
+          }
+          @if (
+            a.actions.includes('UPLOAD_DELIVERABLE') ||
+            a.actions.includes('ISSUE_DOCUMENT') ||
+            a.actions.includes('APPROVE_DOCUMENT') ||
+            a.actions.includes('UPLOAD_EVIDENCE')
+          ) {
+            <button class="action-button" (click)="tab.set('documents')">
+              {{ t.viewDocuments }} <span aria-hidden="true">→</span>
+            </button>
+          }
+        </aside>
+      </div>
+    }
+    @case ('requests') {
+      <section class="surface">
+        <div class="panel-heading">
+          <h2>{{ t.requests }}</h2>
+          @if (a.actions.includes('OPEN_REQUEST')) {
+            <button class="button primary" (click)="act('OPEN_REQUEST')">{{ label('OPEN_REQUEST') }}</button>
+          }
+        </div>
+        @for (r of a.requests; track r.id) {
+          <article class="entry">
+            <div class="entry-title">
+              <h3>{{ r.question }}</h3>
+              <span class="badge" [attr.data-stage]="r.status">{{ label(r.status) }}</span>
+            </div>
+            <p class="meta">{{ t.asked }} · {{ date(r.createdAt) }}</p>
+            @if (r.answer) {
+              <h4>{{ t.answered }}</h4>
+              <p class="prose">{{ r.answer }}</p>
+            } @else {
+              <p class="muted">{{ t.awaitingAnswer }}</p>
+            }
+            @for (d of a.documents; track d.id) {
+              @if (d.requestId === r.id) {
+                <a class="file-link" [href]="api.content(a.id, d.id)" download>{{ d.name }} ↓</a>
+              }
+            }
+            <div class="row-actions">
+              @if (r.status === 'OPEN' && a.actions.includes('UPLOAD_EVIDENCE')) {
+                <button class="button secondary" (click)="act('UPLOAD_EVIDENCE', r.id)">
+                  {{ t.attach }}
+                </button>
+              }
+              @if (r.status === 'OPEN' && a.actions.includes('ANSWER_REQUEST')) {
+                <button class="button primary" (click)="act('ANSWER_REQUEST', r.id)">{{ t.respond }}</button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p class="empty">{{ t.noRequests }}</p>
+        }
+      </section>
+    }
+    @case ('documents') {
+      <section class="surface">
+        <div class="panel-heading">
+          <h2>{{ t.documents }}</h2>
+          <div class="row-actions">
+            @if (a.registryPackageAvailable) {
+              <a class="button secondary" [href]="api.registryPackage(a.id)" download>{{ t.registryPackage }}</a>
+            }
+            @for (code of ['CREATE_LETTER', 'UPLOAD_DELIVERABLE', 'UPLOAD_EVIDENCE']; track code) {
+              @if (
+                a.actions.includes(code) &&
+                (code !== 'UPLOAD_EVIDENCE' || !a.actions.includes('ANSWER_REQUEST'))
+              ) {
+                <button class="button secondary" (click)="act(code)">{{ label(code) }}</button>
+              }
+            }
+          </div>
+        </div>
+        @if (a.referenceRequired) {
+          <p class="filing-note">{{ t.refRequired }}</p>
+        }
+        @if (a.reviewRequired) { <p class="filing-note">{{ t.catalogueReviewNotice }}</p> }
+        @for (d of a.documents; track d.id) {
+          <article class="entry doc">
+            <div>
+              <p class="mono">{{ label(d.kind) }}</p>
+              <h3>
+                <a class="file-link" [href]="api.content(a.id, d.id)" download>{{ d.name }}</a>
+              </h3>
+              <p class="meta">{{ date(d.createdAt) }} · {{ label(d.state) }}</p>
+            </div>
+            <div class="row-actions">
+              <!-- Les droits sont propres à la version : le visa reçu pour une lettre ne vaut pas pour un rapport. -->
+              @for (code of d.actions; track code) {
+                <button class="button small" (click)="act(code, undefined, d.id)">
+                  {{ code === 'UPLOAD_DELIVERABLE' ? t.replace : label(code) }}
+                </button>
+              }
+              <a class="button small" [href]="api.content(a.id, d.id)" download>{{ t.download }} ↓</a>
+            </div>
+          </article>
+        } @empty {
+          <p class="empty">{{ t.noDocuments }}</p>
+        }
+      </section>
+    }
+    @case ('history') {
+      <section class="surface pad">
+        <h2>{{ t.history }}</h2>
+        <ol class="timeline">
+          @for (event of a.history; track $index) {
+            <li>
+              <strong>{{ label(event.action) }}</strong>
+              <p>
+                {{ person(event.actor) }} ·
+                <time [attr.datetime]="event.at"
+                  >{{ date(event.at) }} · {{ time(event.at) }} {{ t.localTime }}</time
+                >
+              </p>
+              @if (
+                event.detail &&
+                [
+                  'RETURN_PLAN',
+                  'SUBMIT_DOCUMENT', 'APPROVE_DOCUMENT', 'RETURN_DOCUMENT', 'ISSUE_DOCUMENT',
+                  'ASSIGN_TEAM',
+                  'ROUTE_DIVISION',
+                  'RECEIVE_STATEMENTS',
+                  'FILE_REGISTRY',
+                ].includes(event.action)
+              ) {
+                <p class="prose">{{ eventDetail(a, event) }}</p>
+              }
+              @if (event.detail && event.action === 'SAVE_PLAN') {
+                <details class="history-plan">
+                  <summary>{{ t.archivedVersion }}</summary>
+                  <p class="prose">{{ event.detail }}</p>
+                </details>
+              }
+            </li>
+          } @empty {
+            <li>{{ t.noHistory }}</li>
+          }
+        </ol>
+      </section>
+    }
+  }
+  @if (operation(); as op) {
+    <nao-operation
+      [operation]="op"
+      [catalogue]="catalogue()"
+      [assignment]="a"
+      (completed)="complete($event)"
+      (cancel)="operation.set(null)"
+    />
+  }
+} @else if (failed()) {
+  <div class="empty">
+    <button class="button secondary" (click)="load(id())">{{ t.retry }}</button>
+  </div>
+} @else {
+  <p class="empty" role="status">{{ t.loading }}</p>
+}

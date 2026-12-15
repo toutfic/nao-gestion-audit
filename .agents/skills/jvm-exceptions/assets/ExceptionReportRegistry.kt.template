@@ -1,0 +1,59 @@
+package __EXCEPTION_PACKAGE__
+
+import java.lang.ref.ReferenceQueue
+import java.lang.ref.WeakReference
+import java.util.Collections
+import java.util.IdentityHashMap
+import org.springframework.stereotype.Component
+
+/**
+ * Réserve une seule trace ERROR quand un même échec traverse plusieurs frontières,
+ * par exemple du worker Async au handler HTTP via un Future. Le composant ne
+ * journalise rien. Chaque classe garde son propre logger et son site d'appel.
+ * Les causes sont comparées par identité, sans retenir les exceptions en mémoire.
+ * Une prise en charge DEBUG ou WARN ne bloque jamais une escalade en ERROR.
+ */
+@Component
+class ExceptionReportRegistry {
+
+    private val failureMonitor = Any()
+    private val collectedFailures = ReferenceQueue<Throwable>()
+    private val reportedFailures = mutableSetOf<FailureReference>()
+
+    /** Une trace de diagnostic reste possible tant qu'aucun ERROR ne couvre cette cause. */
+    fun isUnreported(exception: Throwable): Boolean =
+        synchronized(failureMonitor) { shouldLog(exception, false) }
+
+    /** Réserve atomiquement l'émission de l'ERROR au premier appelant. */
+    fun claimFailure(exception: Throwable): Boolean =
+        synchronized(failureMonitor) { shouldLog(exception, true) }
+
+    /** Sous le verrou, purger les références libérées et parcourir les causes sans boucle. */
+    private fun shouldLog(exception: Throwable, markFailure: Boolean): Boolean {
+        while (true) {
+            val collected = collectedFailures.poll() ?: break
+            if (collected is FailureReference) reportedFailures.remove(collected)
+        }
+        val causes = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
+        var current: Throwable? = exception
+        while (current != null && causes.add(current)) current = current.cause
+        if (causes.any { reportedFailures.contains(FailureReference(it, null)) }) return false
+        if (markFailure) causes.forEach { reportedFailures.add(FailureReference(it, collectedFailures)) }
+        return true
+    }
+
+    /** La clé garde un hash d'identité stable après libération du référent. */
+    private class FailureReference(exception: Throwable, queue: ReferenceQueue<Throwable>?) :
+        WeakReference<Throwable>(exception, queue) {
+
+        private val identityHash = System.identityHashCode(exception)
+
+        override fun hashCode(): Int = identityHash
+
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            val referent = get()
+            return referent != null && other is FailureReference && referent === other.get()
+        }
+    }
+}

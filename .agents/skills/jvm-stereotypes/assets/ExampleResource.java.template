@@ -1,5 +1,6 @@
 package __MODEL_PACKAGE__;
 
+import __MARKER_PACKAGE__.Resource;
 import java.io.Serial;
 import lombok.Getter;
 import lombok.Setter;

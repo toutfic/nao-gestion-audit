@@ -1,4 +1,10 @@
-# DevopsTeam — patterns et code intégrables
+# NAO Audit Workspace
+
+Run `./codespace/run` from the repository root and open port **8080**. The launch guide explains how to access the seven fictional accounts in a private Codespace or on a local machine.
+
+[Production deployment and recovery](deployment/README.md) · [User guide](docs/user-guide.md) · [Portfolio administration](docs/portfolio-management.md) · [Training installation](codespace/README.md) · [Audit workflow](docs/audit-workflow.md) · [BPMN models](docs/workflows.bpmn)
+
+## DevopsTeam — patterns et code intégrables
 
 Ce dossier contient les consignes et le code nécessaires pour appliquer les
 patterns de développement dans un projet. Ils couvrent le choix des stéréotypes
@@ -20,26 +26,34 @@ contiennent des modèles Java et Kotlin ; l'agent utilise ceux du module cible.
 Les noms historiques java-scheduler et java-async sont conservés pour préserver
 les liens, mais les deux compétences couvrent également Kotlin.
 
+Appliquer la [portabilité des contrats](AGENTS.md#portabilité-des-contrats)
+à toutes les signatures. Pour les modèles qui journalisent, vérifier la
+[génération de `log` par `@Slf4j`](docs/development/kotlin-spring.md#loggers-java-et-kotlin)
+en Java et Kotlin avant intégration. Les [traces DEBUG](docs/development/patterns/jvm-logging.md)
+doivent permettre de retrouver les branches suivies et les valeurs qui ont
+motivé les décisions, y compris dans un traitement réussi.
+
 ## Contenu
 
 | Élément | Rôle |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Faire découvrir les patterns applicables avant de coder. |
 | [Catalogue](docs/development/patterns/index.md) | Relier l'intention demandée au bon pattern. |
-| [Développement front](docs/development/patterns/frontend.md) et [skill associé](.agents/skills/frontend-development/SKILL.md) | Organiser les écrans par domaine, traduire leurs textes et représenter les contrats du back dans des services dédiés. |
+| [Développement front](docs/development/patterns/frontend.md) et [skill associé](.agents/skills/frontend-development/SKILL.md) | Aligner les domaines métier avec le back, organiser les composants par rôle, réunir services d'accès et modèles dans `service/` par domaine et traduire les textes. |
 | [Composants autonomes](docs/development/patterns/frontend-components.md) | Piloter une instance ou toutes les instances d'un même composant et permettre un veto avant une action. |
 | [Erreurs front](docs/development/patterns/frontend-errors.md) | Traiter un échec de façon centralisée ou locale, avec délégation explicite si nécessaire. |
-| [Documentation du code](docs/development/documentation.md) | Conserver les intentions en français, mettre à jour les commentaires et référencer les impacts des deux côtés. |
+| [Documentation du code](docs/development/documentation.md) | Expliquer en français les décisions dans le code et les liens entre classes des deux côtés pour faciliter la reprise par un humain ou une IA. |
 | [Ressources fermables](docs/development/patterns/jvm-resources.md) et [skill jvm-resources](.agents/skills/jvm-resources/SKILL.md) | Définir qui ouvre/ferme, employer try-with-resources ou use et préserver les flux empruntés. |
 | [Migrations Liquibase](docs/development/patterns/liquibase-migrations.md) et [skill associé](.agents/skills/liquibase-migrations/SKILL.md) | Masters locaux, versions selon les déploiements, migrations immuables, XML déclaratif et rollback par changeset, avec exemples mono/multi-tenant. |
 | [Événements](docs/development/patterns/jvm-events.md) et [skill jvm-events](.agents/skills/jvm-events/SKILL.md) | Créer un objet dédié, publier avec Spring et écouter via on suivi du nom complet du type. |
 | [Internationalisation](docs/development/patterns/jvm-i18n.md) et [skill jvm-i18n](.agents/skills/jvm-i18n/SKILL.md) | Privilégier code+arguments vers le client ; traduire côté serveur les destinations sans front. |
 | [Domaines et packages](docs/development/patterns/jvm-packages.md) et [skill jvm-packages](.agents/skills/jvm-packages/SKILL.md) | Structurer récursivement les domaines sous com.calinfo.nomapplication, isoler impl et réduire les dépendances ; séparer repositories de lecture exposés et écritures internes. |
-| [Exceptions, logs et transactions](docs/development/patterns/jvm-exceptions.md) et [skill jvm-exceptions](.agents/skills/jvm-exceptions/SKILL.md) | Appliquer les quatre bases RuntimeException extensibles, les codes métier traduisibles, handlers centraux et logs DEBUG/WARN/ERROR ; couvrir HTTP et les tâches de fond. |
+| [Repositories et persistance](docs/development/patterns/jvm-repositories.md) et [skill jvm-services](.agents/skills/jvm-services/SKILL.md) | Comprendre la requête et son tri sans lire l'appelant. Utiliser `Pageable` sans tri. Privilégier les méthodes dérivées Spring Data JPA et les entités complètes. Justifier chaque `@Query`, projection DTO ou recours exceptionnel au SQL natif. |
+| [Exceptions, logs et transactions](docs/development/patterns/jvm-exceptions.md) et [skill jvm-exceptions](.agents/skills/jvm-exceptions/SKILL.md) | Appliquer les quatre bases RuntimeException, les codes traduisibles et les handlers centraux. Journaliser par classe en gardant l'origine des erreurs HTTP et des tâches de fond identifiable. |
 | [Stéréotypes et nommage](docs/development/patterns/jvm-stereotypes.md) et [skill jvm-stereotypes](.agents/skills/jvm-stereotypes/SKILL.md) | Identifier le rôle de chaque type, le cycle de vie d'une ressource ou d'une composante, son suffixe anglais, ses marqueurs et sa frontière Api. |
 | [Contrôleurs, services et CRUD](docs/development/patterns/jvm-services.md) et [skill jvm-services](.agents/skills/jvm-services/SKILL.md) | Répartir les responsabilités, garder le contrôleur hors transaction et sans métier, définir les transactions utiles et les conversions sans injection. |
 | [Modèles CRUD Java/Kotlin](.agents/skills/jvm-services/SKILL.md#modèles-java-et-kotlin) | Intégrer un exemple corrigé dans le langage du module, avec méthodes et URL homogènes, création 201 et liste paginée. |
-| [URL, HTTP et pagination](docs/development/patterns/jvm-rest-api.md) et [skill jvm-rest-api](.agents/skills/jvm-rest-api/SKILL.md) | Versionner les URL en minuscules/tirets, choisir routes de composantes ou ressources autonomes et appliquer les verbes/statuts HTTP. |
+| [URL, HTTP et pagination](docs/development/patterns/jvm-rest-api.md) et [skill jvm-rest-api](.agents/skills/jvm-rest-api/SKILL.md) | Versionner les URL en minuscules avec des tirets, toujours nommer les ressources au pluriel, distinguer composantes et ressources autonomes et appliquer les verbes et statuts HTTP. |
 | [Enveloppe et adaptation de pagination Java/Kotlin](.agents/skills/jvm-services/SKILL.md#modèles-java-et-kotlin) | Retourner DynamicListDto avec data et count total, conserver le décalage exact start et borner limit. |
 | Marqueurs [Dto Java](.agents/skills/jvm-stereotypes/assets/Dto.java.template), [Resource Java](.agents/skills/jvm-stereotypes/assets/Resource.java.template), [Dto Kotlin](.agents/skills/jvm-stereotypes/assets/Dto.kt.template), [Resource Kotlin](.agents/skills/jvm-stereotypes/assets/Resource.kt.template) | Intégrer les contrats corrigés dans le langage du module. |
 | [Ressource Kotlin sur contrat Java](.agents/skills/jvm-stereotypes/assets/ExampleResourceInterop.kt.template) | Conserver les accesseurs JVM sans collision de propriétés. |
@@ -106,9 +120,10 @@ Les tests du projet vérifient les comportements au-delà des seules consignes.
 Le choix du stéréotype est demandé avant l'écriture de chaque type. Les autres
 ressources du skill jvm-stereotypes comprennent les exemples DTO/Resource,
 wrappers et builders dans les deux langages.
-Le rôle ApiService reste facultatif : le pattern explique quand une orchestration
-ou une transaction englobante justifie sa création, et quand appeler directement
-un Service existant.
+Le front de l'application utilise les types du domaine, même si Swagger ou
+ReDoc documente ses routes. Le marqueur `Api` et le segment `exposed` identifient
+les contrats publiés pour des applications tierces hors de notre contrôle.
+Un `ApiService` reste facultatif selon l'orchestration nécessaire.
 
 Pour une tâche asynchrone, suivre le skill java-async : les modèles se trouvent
 dans ses propres ressources. Le développeur ajuste les capacités d'exécution
@@ -119,7 +134,7 @@ Java/Kotlin illustrent create/read/update/delete, des entrées HTTP typées et
 un Converter instancié directement. Les règles métier de l'exemple sont à adapter
 au domaine. Le duo interface/implémentation reste facultatif en général ; dans
 ce CRUD, le repository d'écriture caché impose le contrat public FooService.
-Un éventuel ApiService reste facultatif selon sa responsabilité réelle.
+Dans cet exemple pour le front, FooController porte `/api/v1/foos` au niveau de la classe.
 Le pattern précise aussi l'homogénéité des verbes d'opération et des URL.
 
 Les routes et listes suivent le skill jvm-rest-api : les composantes restent

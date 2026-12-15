@@ -1,10 +1,10 @@
 package __PACKAGE__.impl
 
-import __PACKAGE__.FooApiResource
+import __PACKAGE__.FooResource
 import __PACKAGE__.FooEntity
 
 /**
- * Copie les propriétés entre la représentation exposée et l'état persistant.
+ * Copie les propriétés entre la représentation du front et l'état persistant.
  * Cette classe ordinaire est créée directement, sans bean ni injection Spring.
  * Elle reste dans impl : le contrat public du domaine n'expose pas sa conversion.
  * Elle ne valide pas les données, ne normalise pas les valeurs et n'effectue
@@ -13,7 +13,7 @@ import __PACKAGE__.FooEntity
 class FooConverter {
 
     /** Copie les champs du contrat de création, dont l'identifiant nullable. */
-    fun toEntity(source: FooApiResource): FooEntity = FooEntity().apply {
+    fun toEntity(source: FooResource): FooEntity = FooEntity().apply {
         id = source.id
         label = source.label
     }
@@ -22,11 +22,11 @@ class FooConverter {
      * Copie uniquement les champs modifiables de cet exemple vers l'entité chargée.
      * L'identifiant reste celui de la cible ; le service a contrôlé le contrat d'identité.
      */
-    fun copyToEntity(source: FooApiResource, target: FooEntity) {
+    fun copyToEntity(source: FooResource, target: FooEntity) {
         target.label = source.label
     }
 
     /** Copie l'état à exposer sans laisser sortir une entité JPA du service. */
-    fun toResource(source: FooEntity): FooApiResource =
-        FooApiResource(id = source.id, label = source.label)
+    fun toResource(source: FooEntity): FooResource =
+        FooResource(id = source.id, label = source.label)
 }

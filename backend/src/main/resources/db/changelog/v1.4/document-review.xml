@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="document-independent-review" author="nao">
+        <comment>Conserver le circuit d'émission direct des missions existantes. Les futures missions figent le paramètre du portefeuille à la réception ; chaque nouvelle version documente ses intervenants.</comment>
+        <addColumn tableName="audit_portfolio"><column name="review_required" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column></addColumn>
+        <addColumn tableName="audit_assignment"><column name="review_required" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column></addColumn>
+        <addColumn tableName="audit_document">
+            <column name="created_by" type="VARCHAR(120)"/>
+            <column name="submitted_by" type="VARCHAR(120)"/>
+        </addColumn>
+        <!-- Après utilisation de ce circuit, un retour à l'ancienne application rendrait les décisions
+             ininterprétables. Le rollback n'est utilisable qu'avant la première mission avec revue. -->
+        <rollback>
+            <sql>SELECT 1 / CASE WHEN EXISTS (SELECT 1 FROM audit_assignment WHERE review_required = TRUE) THEN 0 ELSE 1 END</sql>
+            <dropColumn tableName="audit_document" columnName="submitted_by"/>
+            <dropColumn tableName="audit_document" columnName="created_by"/>
+            <dropColumn tableName="audit_assignment" columnName="review_required"/>
+            <dropColumn tableName="audit_portfolio" columnName="review_required"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

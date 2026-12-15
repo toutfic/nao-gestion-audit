@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Audit Workspace</title>
+  <rect width="32" height="32" rx="6" fill="#00385e"/>
+  <path d="M8 8h16v3H8z" fill="#ffbc7d"/>
+  <path d="M9 15h3v9H9zm6 0h3v9h-3zm6 0h3v9h-3z" fill="#fff"/>
+</svg>

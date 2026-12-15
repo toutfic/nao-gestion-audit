@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Ces organismes et pièces textuelles sont intégralement fictifs. Le contexte explicite prévient leur chargement sur une installation institutionnelle. -->
+    <changeSet id="audit-v1-fiction" author="nao" contextFilter="@demo" dbms="postgresql">
+        <insert tableName="audit_portfolio">
+            <column name="id" value="laguna"/>
+            <column name="name" value="Laguna Water Authority"/>
+            <column name="division" value="North"/>
+            <column name="division_head" value="division-head"/>
+            <column name="ministry" valueBoolean="false"/>
+            <column name="approved" valueBoolean="true"/>
+        </insert>
+        <insert tableName="audit_portfolio">
+            <column name="id" value="coral"/>
+            <column name="name" value="Coral Coast Transport Board"/>
+            <column name="division" value="North"/>
+            <column name="division_head" value="division-head"/>
+            <column name="ministry" valueBoolean="false"/>
+            <column name="approved" valueBoolean="true"/>
+        </insert>
+        <insert tableName="audit_portfolio">
+            <column name="id" value="ministry"/>
+            <column name="reference_required" valueBoolean="true"/>
+            <column name="name" value="Ministry of Island Services"/>
+            <column name="division" value="North"/>
+            <column name="division_head" value="division-head"/>
+            <column name="ministry" valueBoolean="true"/>
+            <column name="approved" valueBoolean="true"/>
+        </insert>
+        <insert tableName="audit_portfolio">
+            <column name="id" value="cane"/>
+            <column name="name" value="Cane Fields Development Agency"/>
+            <column name="division" value="South"/>
+            <column name="division_head" value="southern-head"/>
+            <column name="ministry" valueBoolean="false"/>
+            <column name="approved" valueBoolean="true"/>
+        </insert>
+        <insert tableName="audit_assignment">
+            <column name="id" value="example-101"/>
+            <column name="reference" value="NAO-2026-0041"/>
+            <column name="organisation_id" value="laguna"/>
+            <column name="division" value="North"/>
+            <column name="division_head" value="division-head"/>
+            <column name="ministry" valueBoolean="false"/>
+            <column name="period" value="2025/26"/>
+            <column name="status" value="IN_PROGRESS"/>
+            <column name="team_leader" value="team-leader"/>
+            <column name="plan" value="Review revenue recognition, confirm opening balances and sample procurement files for the reporting period."/>
+            <column name="submitted_by" value="team-leader"/>
+            <column name="updated_at" value="2026-12-12T08:45:00Z"/>
+        </insert>
+        <insert tableName="audit_document">
+            <column name="id" value="example-101-financial-statements"/>
+            <column name="assignment_id" value="example-101"/>
+            <column name="kind" value="FINANCIAL_STATEMENT"/>
+            <column name="state" value="UPLOADED"/>
+            <column name="name" value="financial-statements.txt"/>
+            <column name="content_bytes" valueComputed="decode('46696374696f6e616c2073746174656d656e7420666f72204c6167756e6120576174657220417574686f726974792e0a5265706f7274696e6720726576656e75653a204d555220323130303030302e0a','hex')"/>
+            <column name="created_at" value="2026-12-12T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-101"/>
+            <column name="action" value="RECEIVE_STATEMENTS"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-12T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-101"/>
+            <column name="action" value="ROUTE_DIVISION"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-12T08:01:00Z"/>
+            <column name="detail" value="division-head"/>
+        </insert>
+        <insert tableName="audit_member">
+            <column name="assignment_id" value="example-101"/>
+            <column name="username" value="auditor"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-101"/>
+            <column name="action" value="ASSIGN_TEAM"/>
+            <column name="actor" value="division-head"/>
+            <column name="event_at" value="2026-12-12T08:05:00Z"/>
+            <column name="detail" value="team-leader, auditor"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-101"/>
+            <column name="action" value="SAVE_PLAN"/>
+            <column name="actor" value="team-leader"/>
+            <column name="event_at" value="2026-12-12T08:08:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-101"/>
+            <column name="action" value="SUBMIT_PLAN"/>
+            <column name="actor" value="team-leader"/>
+            <column name="event_at" value="2026-12-12T08:09:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-101"/>
+            <column name="action" value="APPROVE_PLAN"/>
+            <column name="actor" value="committee"/>
+            <column name="event_at" value="2026-12-12T08:15:00Z"/>
+        </insert>
+        <insert tableName="audit_request">
+            <column name="id" value="request-laguna-01"/>
+            <column name="assignment_id" value="example-101"/>
+            <column name="question" value="Please provide the March bank reconciliation and its approval record."/>
+            <column name="created_at" value="2026-12-12T08:45:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-101"/>
+            <column name="action" value="OPEN_REQUEST"/>
+            <column name="actor" value="auditor"/>
+            <column name="event_at" value="2026-12-12T08:45:00Z"/>
+        </insert>
+        <insert tableName="audit_assignment">
+            <column name="id" value="example-102"/>
+            <column name="reference" value="NAO-2026-0042"/>
+            <column name="organisation_id" value="coral"/>
+            <column name="division" value="North"/>
+            <column name="division_head" value="division-head"/>
+            <column name="ministry" valueBoolean="false"/>
+            <column name="period" value="2025/26"/>
+            <column name="status" value="AWAITING_APPROVAL"/>
+            <column name="team_leader" value="team-leader"/>
+            <column name="plan" value="Review revenue recognition, confirm opening balances and sample procurement files for the reporting period."/>
+            <column name="submitted_by" value="team-leader"/>
+            <column name="updated_at" value="2026-12-11T08:45:00Z"/>
+        </insert>
+        <insert tableName="audit_document">
+            <column name="id" value="example-102-financial-statements"/>
+            <column name="assignment_id" value="example-102"/>
+            <column name="kind" value="FINANCIAL_STATEMENT"/>
+            <column name="state" value="UPLOADED"/>
+            <column name="name" value="financial-statements.txt"/>
+            <column name="content_bytes" valueComputed="decode('46696374696f6e616c2073746174656d656e7420666f7220436f72616c20436f617374205472616e73706f727420426f6172642e0a5265706f7274696e6720726576656e75653a204d555220323130303030302e0a','hex')"/>
+            <column name="created_at" value="2026-12-11T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-102"/>
+            <column name="action" value="RECEIVE_STATEMENTS"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-11T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-102"/>
+            <column name="action" value="ROUTE_DIVISION"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-11T08:01:00Z"/>
+            <column name="detail" value="division-head"/>
+        </insert>
+        <insert tableName="audit_member">
+            <column name="assignment_id" value="example-102"/>
+            <column name="username" value="auditor"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-102"/>
+            <column name="action" value="ASSIGN_TEAM"/>
+            <column name="actor" value="division-head"/>
+            <column name="event_at" value="2026-12-11T08:05:00Z"/>
+            <column name="detail" value="team-leader, auditor"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-102"/>
+            <column name="action" value="SAVE_PLAN"/>
+            <column name="actor" value="team-leader"/>
+            <column name="event_at" value="2026-12-11T08:08:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-102"/>
+            <column name="action" value="SUBMIT_PLAN"/>
+            <column name="actor" value="team-leader"/>
+            <column name="event_at" value="2026-12-11T08:09:00Z"/>
+        </insert>
+        <insert tableName="audit_assignment">
+            <column name="id" value="example-103"/>
+            <column name="reference_required" valueBoolean="true"/>
+            <column name="reference" value="NAO-2026-0043"/>
+            <column name="organisation_id" value="ministry"/>
+            <column name="division" value="North"/>
+            <column name="division_head" value="division-head"/>
+            <column name="ministry" valueBoolean="true"/>
+            <column name="period" value="2025/26"/>
+            <column name="status" value="REPORTING"/>
+            <column name="team_leader" value="team-leader"/>
+            <column name="plan" value="Review revenue recognition, confirm opening balances and sample procurement files for the reporting period."/>
+            <column name="submitted_by" value="team-leader"/>
+            <column name="updated_at" value="2026-12-10T08:45:00Z"/>
+        </insert>
+        <insert tableName="audit_document">
+            <column name="id" value="example-103-financial-statements"/>
+            <column name="assignment_id" value="example-103"/>
+            <column name="kind" value="FINANCIAL_STATEMENT"/>
+            <column name="state" value="UPLOADED"/>
+            <column name="name" value="financial-statements.txt"/>
+            <column name="content_bytes" valueComputed="decode('46696374696f6e616c2073746174656d656e7420666f72204d696e6973747279206f662049736c616e642053657276696365732e0a5265706f7274696e6720726576656e75653a204d555220323130303030302e0a','hex')"/>
+            <column name="created_at" value="2026-12-10T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-103"/>
+            <column name="action" value="RECEIVE_STATEMENTS"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-10T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-103"/>
+            <column name="action" value="ROUTE_DIVISION"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-10T08:01:00Z"/>
+            <column name="detail" value="division-head"/>
+        </insert>
+        <insert tableName="audit_member">
+            <column name="assignment_id" value="example-103"/>
+            <column name="username" value="auditor"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-103"/>
+            <column name="action" value="ASSIGN_TEAM"/>
+            <column name="actor" value="division-head"/>
+            <column name="event_at" value="2026-12-10T08:05:00Z"/>
+            <column name="detail" value="team-leader, auditor"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-103"/>
+            <column name="action" value="SAVE_PLAN"/>
+            <column name="actor" value="team-leader"/>
+            <column name="event_at" value="2026-12-10T08:08:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-103"/>
+            <column name="action" value="SUBMIT_PLAN"/>
+            <column name="actor" value="team-leader"/>
+            <column name="event_at" value="2026-12-10T08:09:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-103"/>
+            <column name="action" value="APPROVE_PLAN"/>
+            <column name="actor" value="committee"/>
+            <column name="event_at" value="2026-12-10T08:15:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-103"/>
+            <column name="action" value="COMPLETE_FIELDWORK"/>
+            <column name="actor" value="team-leader"/>
+            <column name="event_at" value="2026-12-10T08:30:00Z"/>
+        </insert>
+        <insert tableName="audit_document">
+            <column name="id" value="example-103-management-letter"/>
+            <column name="assignment_id" value="example-103"/>
+            <column name="kind" value="MANAGEMENT_LETTER"/>
+            <column name="state" value="DRAFT"/>
+            <column name="name" value="management-letter.txt"/>
+            <column name="content_bytes" valueComputed="decode('46696374696f6e616c206d616e6167656d656e74206c65747465722e0a506c6561736520646f63756d656e7420746865207265636f6e63696c696174696f6e2072657669657720666f72206561636820717561727465722e0a','hex')"/>
+            <column name="created_at" value="2026-12-10T08:45:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-103"/>
+            <column name="action" value="CREATE_LETTER"/>
+            <column name="actor" value="team-leader"/>
+            <column name="event_at" value="2026-12-10T08:45:00Z"/>
+        </insert>
+        <insert tableName="audit_assignment">
+            <column name="id" value="example-104"/>
+            <column name="reference" value="NAO-2026-0044"/>
+            <column name="organisation_id" value="cane"/>
+            <column name="division" value="South"/>
+            <column name="division_head" value="southern-head"/>
+            <column name="ministry" valueBoolean="false"/>
+            <column name="period" value="2025/26"/>
+            <column name="status" value="RECEIVED"/>
+            <column name="updated_at" value="2026-12-09T08:45:00Z"/>
+        </insert>
+        <insert tableName="audit_document">
+            <column name="id" value="example-104-financial-statements"/>
+            <column name="assignment_id" value="example-104"/>
+            <column name="kind" value="FINANCIAL_STATEMENT"/>
+            <column name="state" value="UPLOADED"/>
+            <column name="name" value="financial-statements.txt"/>
+            <column name="content_bytes" valueComputed="decode('46696374696f6e616c2073746174656d656e7420666f722043616e65204669656c647320446576656c6f706d656e74204167656e63792e0a5265706f7274696e6720726576656e75653a204d555220323130303030302e0a','hex')"/>
+            <column name="created_at" value="2026-12-09T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-104"/>
+            <column name="action" value="RECEIVE_STATEMENTS"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-09T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-104"/>
+            <column name="action" value="ROUTE_DIVISION"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-09T08:01:00Z"/>
+            <column name="detail" value="southern-head"/>
+        </insert>
+        <insert tableName="audit_assignment">
+            <column name="id" value="example-105"/>
+            <column name="reference" value="NAO-2026-0045"/>
+            <column name="organisation_id" value="laguna"/>
+            <column name="division" value="North"/>
+            <column name="division_head" value="division-head"/>
+            <column name="ministry" valueBoolean="false"/>
+            <column name="period" value="2024/25"/>
+            <column name="status" value="PLANNING"/>
+            <column name="team_leader" value="team-leader"/>
+            <column name="plan" value="Review revenue recognition, confirm opening balances and sample procurement files for the reporting period."/>
+            <column name="updated_at" value="2026-12-08T08:45:00Z"/>
+        </insert>
+        <insert tableName="audit_document">
+            <column name="id" value="example-105-financial-statements"/>
+            <column name="assignment_id" value="example-105"/>
+            <column name="kind" value="FINANCIAL_STATEMENT"/>
+            <column name="state" value="UPLOADED"/>
+            <column name="name" value="financial-statements.txt"/>
+            <column name="content_bytes" valueComputed="decode('46696374696f6e616c2073746174656d656e7420666f72204c6167756e6120576174657220417574686f726974792e0a5265706f7274696e6720726576656e75653a204d555220323130303030302e0a','hex')"/>
+            <column name="created_at" value="2026-12-08T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-105"/>
+            <column name="action" value="RECEIVE_STATEMENTS"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-08T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-105"/>
+            <column name="action" value="ROUTE_DIVISION"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-08T08:01:00Z"/>
+            <column name="detail" value="division-head"/>
+        </insert>
+        <insert tableName="audit_member">
+            <column name="assignment_id" value="example-105"/>
+            <column name="username" value="auditor"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-105"/>
+            <column name="action" value="ASSIGN_TEAM"/>
+            <column name="actor" value="division-head"/>
+            <column name="event_at" value="2026-12-08T08:05:00Z"/>
+            <column name="detail" value="team-leader, auditor"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-105"/>
+            <column name="action" value="SAVE_PLAN"/>
+            <column name="actor" value="team-leader"/>
+            <column name="event_at" value="2026-12-08T08:08:00Z"/>
+        </insert>
+        <insert tableName="audit_assignment">
+            <column name="id" value="example-106"/>
+            <column name="reference" value="NAO-2026-0046"/>
+            <column name="organisation_id" value="coral"/>
+            <column name="division" value="North"/>
+            <column name="division_head" value="division-head"/>
+            <column name="ministry" valueBoolean="false"/>
+            <column name="period" value="2025/26"/>
+            <column name="status" value="RECEIVED"/>
+            <column name="updated_at" value="2026-12-07T08:45:00Z"/>
+        </insert>
+        <insert tableName="audit_document">
+            <column name="id" value="example-106-financial-statements"/>
+            <column name="assignment_id" value="example-106"/>
+            <column name="kind" value="FINANCIAL_STATEMENT"/>
+            <column name="state" value="UPLOADED"/>
+            <column name="name" value="financial-statements.txt"/>
+            <column name="content_bytes" valueComputed="decode('46696374696f6e616c2073746174656d656e7420666f7220436f72616c20436f617374205472616e73706f727420426f6172642e0a5265706f7274696e6720726576656e75653a204d555220323130303030302e0a','hex')"/>
+            <column name="created_at" value="2026-12-07T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-106"/>
+            <column name="action" value="RECEIVE_STATEMENTS"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-07T08:00:00Z"/>
+        </insert>
+        <insert tableName="audit_event">
+            <column name="assignment_id" value="example-106"/>
+            <column name="action" value="ROUTE_DIVISION"/>
+            <column name="actor" value="registry"/>
+            <column name="event_at" value="2026-12-07T08:01:00Z"/>
+            <column name="detail" value="division-head"/>
+        </insert>
+        <rollback>
+            <delete tableName="audit_event"><where>assignment_id in ('example-101','example-102','example-103','example-104','example-105','example-106')</where></delete>
+            <delete tableName="audit_document"><where>assignment_id in ('example-101','example-102','example-103','example-104','example-105','example-106')</where></delete>
+            <delete tableName="audit_request"><where>assignment_id in ('example-101','example-102','example-103','example-104','example-105','example-106')</where></delete>
+            <delete tableName="audit_member"><where>assignment_id in ('example-101','example-102','example-103','example-104','example-105','example-106')</where></delete>
+            <delete tableName="audit_assignment"><where>id in ('example-101','example-102','example-103','example-104','example-105','example-106')</where></delete>
+            <delete tableName="audit_portfolio"><where>id in ('laguna','coral','ministry','cane')</where></delete>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

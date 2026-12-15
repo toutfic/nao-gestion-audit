@@ -25,6 +25,10 @@ __LISTENER_PACKAGE__ peut être interne si son rôle le justifie ; son service
 injecté doit rester un contrat accessible. Remplacer __HANDLER_SERVICE_PACKAGE__,
 __HANDLER_SERVICE_TYPE__ et __HANDLER_METHOD__ par le traitement réel.
 
+Lorsqu'un listener choisit de traiter ou d'ignorer un événement, tracer cette
+décision et les valeurs autorisées en [DEBUG](../../../docs/development/patterns/jvm-logging.md).
+Conserver le type de l'événement sans exposer sa charge utile.
+
 Réutiliser les producteurs existants. Examiner l'exécution synchrone/asynchrone
 et la transaction réelle au lieu de supposer un après-commit. Les
 [erreurs](../jvm-exceptions/SKILL.md) ne doivent pas être silencieuses. La relance

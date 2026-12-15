@@ -1,0 +1,172 @@
+/* Registre des missions. Sur téléphone, les cellules utilisent les libellés fournis par AssignmentList. */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 18px clamp(16px, 2.4vw, 30px);
+  border-bottom: 1px solid var(--line);
+}
+.search {
+  position: relative;
+  flex: 0 1 354px;
+}
+/* Les options se déplient dans le flux sur petit écran pour laisser la liste navigable au clavier. */
+.columns { position: relative; }
+.columns summary { cursor: pointer; }
+.columns fieldset { position: absolute; z-index: 2; min-width: 13rem; top: 100%; left: 0; background: white; border: 1px solid var(--line); border-radius: 6px; padding: .65rem .9rem; }
+.columns legend { background: white; font-weight: 600; }
+.columns label { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; }
+.columns input { min-height: 0; width: auto; }
+@media (max-width: 740px) {
+  .columns[open] { flex-basis: 100%; }
+  .columns fieldset { position: static; margin-top: .5rem; }
+}
+.search input {
+  width: 100%;
+  padding-left: 39px;
+  display: block;
+}
+.magnify {
+  position: absolute;
+  left: 15px;
+  top: 13px;
+  width: 13px;
+  height: 13px;
+  border: 1.7px solid var(--muted);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.magnify:after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  border-top: 1.7px solid var(--muted);
+  transform: rotate(45deg);
+  right: -5px;
+  bottom: -2px;
+}
+.assignments {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+th {
+  text-align: left;
+  font-weight: 650;
+  color: var(--muted);
+  background: #f7f9f7;
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+th,
+td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #e0e6e5;
+}
+td {
+  padding-block: 16px;
+}
+th:first-child,
+td:first-child {
+  padding-left: clamp(16px, 2.4vw, 30px);
+}
+th:last-child,
+td:last-child {
+  padding-right: clamp(16px, 2.4vw, 30px);
+}
+tbody tr:hover {
+  background: #f9fbfa;
+}
+.record-link {
+  display: inline-grid;
+  gap: 4px;
+  text-decoration: none;
+}
+.record-link strong {
+  font-weight: 650;
+  color: var(--navy);
+  font-size: 0.99rem;
+}
+.row-arrow {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #d6e0df;
+  border-radius: 50%;
+  color: var(--navy);
+  text-decoration: none;
+}
+.person {
+  font-size: 0.84rem;
+}
+.nowrap {
+  white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .assignments th,
+  .assignments td {
+    padding-inline: 10px;
+  }
+  .assignments th:first-child,
+  .assignments td:first-child {
+    padding-left: 16px;
+  }
+  .assignments .arrow-cell,
+  .assignments th:last-child {
+    display: none;
+  }
+  .person .avatar {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .filters {
+    padding: 14px;
+    gap: 8px;
+  }
+  .search {
+    flex-basis: 100%;
+  }
+  .assignments,
+  .assignments tbody,
+  .assignments tr,
+  .assignments td {
+    display: block;
+  }
+  .assignments thead {
+    display: none;
+  }
+  .assignments tr {
+    padding: 15px;
+    border-bottom: 1px solid var(--line);
+  }
+  .assignments td,
+  .assignments td:first-child {
+    padding: 0;
+    border: 0;
+  }
+  .assignments td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    font-size: 0.85rem;
+  }
+  .assignments td[data-label]:before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.77rem;
+  }
+  .record-link {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 9px;
+  }
+  .assignments .arrow-cell {
+    display: none;
+  }
+}

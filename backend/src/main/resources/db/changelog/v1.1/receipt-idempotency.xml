@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Les dossiers antérieurs n'ont pas de clé de répétition. Une clé identifie un dépôt individuel, pas un exercice comptable. -->
+    <changeSet id="audit-receipt-idempotency" author="nao">
+        <addColumn tableName="audit_assignment">
+            <column name="receipt_actor" type="VARCHAR(255)"/>
+            <column name="receipt_key" type="VARCHAR(36)"/>
+            <column name="receipt_digest" type="VARCHAR(64)"/>
+        </addColumn>
+        <addUniqueConstraint tableName="audit_assignment" columnNames="organisation_id,receipt_actor,receipt_key" constraintName="uq_receipt_submission"/>
+        <rollback>
+            <dropUniqueConstraint tableName="audit_assignment" constraintName="uq_receipt_submission"/>
+            <dropColumn tableName="audit_assignment" columnName="receipt_digest"/>
+            <dropColumn tableName="audit_assignment" columnName="receipt_key"/>
+            <dropColumn tableName="audit_assignment" columnName="receipt_actor"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

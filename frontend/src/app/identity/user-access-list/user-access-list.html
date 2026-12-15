@@ -1,0 +1,109 @@
+<header class="page-heading access-heading">
+  <div>
+    <h1>{{ t.access }}</h1>
+    <p>{{ t.accessHint }}</p>
+  </div>
+</header>
+
+<section class="surface" aria-labelledby="access-people">
+  <div class="panel-heading access-panel-heading">
+    <h2 id="access-people">
+      {{ t.people }} <span class="counter">{{ count() }}</span>
+    </h2>
+  </div>
+  @if (busy()) {
+    <p class="empty" role="status">{{ t.loading }}</p>
+  } @else if (failed()) {
+    <div class="empty">
+      <button class="button secondary" type="button" (click)="load(start)">{{ t.retry }}</button>
+    </div>
+  } @else {
+    @if (data().length) {
+      <!-- Un tableau unique conserve les mêmes comptes, en-têtes et cibles clavier sur tous les écrans. -->
+      <table class="access-table" role="table" aria-labelledby="access-people">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">{{ t.account }}</th>
+            <th role="columnheader" scope="col">{{ t.businessRoles }}</th>
+            <th role="columnheader" scope="col">{{ t.status }}</th>
+            <th role="columnheader" scope="col">{{ t.actions }}</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (p of data(); track p.username) {
+            <tr role="row">
+              <th role="rowheader" scope="row" class="account-cell">
+                <div class="account">
+                  <span class="avatar" aria-hidden="true">{{ initials(p.displayName || p.username) }}</span>
+                  <div>
+                    <strong>{{ p.displayName }}</strong>
+                    <small>{{ p.username }}</small>
+                  </div>
+                </div>
+              </th>
+              <td role="cell" class="roles-cell">
+                <span class="mobile-label" aria-hidden="true">{{ t.businessRoles }}</span>
+                <ul class="role-list">
+                  @for (r of p.roles; track r) {
+                    <li>{{ label(r) }}</li>
+                  } @empty {
+                    <li>{{ t.noBusinessRole }}</li>
+                  }
+                </ul>
+              </td>
+              <td role="cell" class="status-cell">
+                <span class="mobile-label" aria-hidden="true">{{ t.status }}</span>
+                <span class="access-status" [class.suspended]="!p.enabled">{{ p.enabled ? t.enabled : t.disabled }}</span>
+              </td>
+              <td role="cell" class="actions-cell">
+                <span class="mobile-label" aria-hidden="true">{{ t.actions }}</span>
+                <!-- Le service d'identité protège le compte connecté et tous les administrateurs.
+                     Un profil en attente de sa première connexion conserve sa commande d'accès. -->
+                @if (p.username !== user().username && !p.roles.includes('ADMIN')) {
+                  <div class="access-actions">
+                    @if (p.assignable) {
+                      <button class="button small edit-action" type="button" [disabled]="!!changing()"
+                        (click)="editing.set(p)">{{ t.editPermissions }}<span class="visually-hidden"> · {{ p.displayName }}</span></button>
+                    } @else {
+                      <small>{{ t.firstSignInRequired }}</small>
+                    }
+                    <button class="state-action" [class.suspend-action]="p.enabled" type="button"
+                      [disabled]="!!changing()" (click)="ask(p, confirmation)">
+                      {{ p.enabled ? t.suspend : t.reactivate }}<span class="visually-hidden"> · {{ p.displayName }}</span>
+                    </button>
+                  </div>
+                } @else {
+                  <small class="protected-note">{{ t.protected }}</small>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="empty" role="status">{{ t.noEntries }}</p>
+    }
+    @if (count() > limit || start > 0) {
+      <footer class="pager">
+        <button class="button small" type="button" [disabled]="start === 0"
+          (click)="load(start - limit)">{{ t.previous }}</button>
+        <button class="button small" type="button" [disabled]="start + limit >= count()"
+          (click)="load(start + limit)">{{ t.next }}</button>
+      </footer>
+    }
+  }
+</section>
+<dialog #confirmation aria-labelledby="access-question" aria-describedby="access-description" (close)="pending.set(null)">
+  <h2 id="access-question">{{ pending()?.enabled ? t.suspend : t.reactivate }}</h2>
+  <p id="access-description">
+    @if (pending(); as p) { {{ phrase(p.enabled ? t.suspendPrompt : t.activatePrompt, { name: p.displayName }) }} }
+  </p>
+  <footer>
+    <button class="button secondary" type="button" autofocus (click)="confirmation.close()">{{ t.cancel }}</button>
+    <button class="button primary" type="button" (click)="change(confirmation)">{{ t.confirm }}</button>
+  </footer>
+</dialog>
+@if (editing(); as p) {
+  <nao-user-permission-form [profile]="p" [organisations]="organisations()"
+    (cancel)="closePermissions(false)" (saved)="closePermissions(true)" />
+}

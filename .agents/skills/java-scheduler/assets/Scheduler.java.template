@@ -4,10 +4,9 @@ import __HEALTHCHECK_ANNOTATION_PACKAGE__.HealthcheckScheduler;
 import __HEALTHCHECK_ANNOTATION_PACKAGE__.SchedulerExecutionTrace;
 import __HEALTHCHECK_VALUE_PACKAGE__.HealthcheckValue;
 import __SERVICE_PACKAGE__.__SERVICE_TYPE__;
+import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.core.LockAssert;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -18,10 +17,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * Aucune transaction ne doit entourer ce bean, sa méthode ou son appelant.
  * Modèle à adapter : remplacer les paramètres __...__ avant toute compilation.
  */
+@Slf4j
 @Component
 public class __JOB_CLASS__ {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(__JOB_CLASS__.class);
 
     private final __SERVICE_TYPE__ service;
 
@@ -38,7 +36,7 @@ public class __JOB_CLASS__ {
     @SchedulerLock(name = HealthcheckValue.__JOB_CONSTANT__, lockAtMostFor = "__LOCK_AT_MOST_FOR__")
     @Scheduled(cron = "${__CRON_PROPERTY__}", zone = "${__ZONE_PROPERTY__}")
     public void __METHOD_NAME__() {
-        LOGGER.info("Début du scheduler {} [executionId={}]", HealthcheckValue.__JOB_CONSTANT__, SchedulerExecutionTrace.begin());
+        log.info("Début du scheduler {} [executionId={}]", HealthcheckValue.__JOB_CONSTANT__, SchedulerExecutionTrace.begin());
         try {
             // L'absence d'annotation transactionnelle ne protège pas d'un appelant déjà transactionnel.
             if (TransactionSynchronizationManager.isActualTransactionActive()) {
@@ -48,7 +46,7 @@ public class __JOB_CLASS__ {
             LockAssert.assertLocked();
             service.__SERVICE_METHOD__();
         } finally {
-            LOGGER.info("Fin du scheduler {} [executionId={}]", HealthcheckValue.__JOB_CONSTANT__, SchedulerExecutionTrace.end());
+            log.info("Fin du scheduler {} [executionId={}]", HealthcheckValue.__JOB_CONSTANT__, SchedulerExecutionTrace.end());
         }
     }
 }

@@ -10,7 +10,9 @@ import org.springframework.stereotype.Repository
  * Expose uniquement les lectures autorisées depuis le package public du domaine.
  * L'héritage du marqueur Spring Data et la sélection explicite des deux méthodes
  * évitent d'exposer save/delete par un parent CrudRepository ou JpaRepository.
- * Les lectures JVM peuvent retourner des entités ; l'API HTTP expose des ressources.
+ * Les lectures renvoient des FooEntity complètes que le service convertit.
+ * Pour filtrer par libellé, privilégier une méthode dérivée de la propriété
+ * label (par exemple findByLabelIgnoreCase) sans écrire de SQL.
  * Les écritures passent par FooService, jamais par ce contrat de lecture.
  */
 @Repository
@@ -18,5 +20,6 @@ interface FooReadRepository : SpringDataRepository<FooEntity, Long> {
 
     fun findById(id: Long): Optional<FooEntity>
 
-    fun findAll(pageable: Pageable): Page<FooEntity>
+    /** Fournir un Pageable sans tri pour conserver l'ordre par identifiant défini ici. */
+    fun findAllByOrderByIdAsc(page: Pageable): Page<FooEntity>
 }

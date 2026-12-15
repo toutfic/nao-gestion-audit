@@ -1,0 +1,74 @@
+<header class="page-heading">
+  <div>
+    <h1>{{ t.directory }}</h1>
+    <p>{{ t.directoryHint }}</p>
+  </div>
+  @if (catalogue().canManageOrganisations) {
+    <button type="button" class="button primary" (click)="editor.set('new')" [disabled]="busy()">{{ t.catalogueNew }}</button>
+  }
+</header>
+<div class="detail-grid directory-grid">
+  <section class="surface">
+    <div class="panel-heading">
+      <h2>
+        {{ catalogue().canManageOrganisations ? t.catalogueManage : t.organisations }}
+        <span class="counter">{{ catalogue().canManageOrganisations ? total() : catalogue().organisations.length }}</span>
+      </h2>
+    </div>
+    @if (catalogue().canManageOrganisations) {
+      @if (busy()) {
+        <p class="empty" role="status">{{ t.loading }}</p>
+      } @else if (failed()) {
+        <button type="button" class="button quiet" (click)="refresh(false)">{{ t.retry }}</button>
+      } @else {
+        @for (org of rows(); track org.id) {
+          <article class="entry">
+            <div class="org-heading">
+              <h3>{{ org.name }}</h3>
+              <span class="badge" [attr.data-stage]="org.approved ? 'IN_PROGRESS' : 'CLOSED'">{{ org.approved ? t.catalogueActive : t.catalogueInactive }}</span>
+            </div>
+            <p class="meta">{{ org.id }} · {{ org.division }} · {{ org.ministry ? t.ministry : t.publicBody }}</p>
+            @if (org.changedAt) { <p class="meta">{{ t.catalogueChanged }} · {{ date(org.changedAt) }} · {{ org.changedBy }}</p> }
+            <button type="button" class="button small secondary" (click)="editor.set(org)">{{ t.catalogueEdit }}</button>
+          </article>
+        } @empty { <p class="empty">{{ t.noEntries }}</p> }
+        @if (total() > limit) {
+          <div class="org-pager">
+            <button type="button" class="button small" [disabled]="start === 0" (click)="load(start - limit)">{{ t.previous }}</button>
+            <button type="button" class="button small" [disabled]="start + limit >= total()" (click)="load(start + limit)">{{ t.next }}</button>
+          </div>
+        }
+      }
+    } @else { @for (org of catalogue().organisations; track org.id) {
+      <article class="entry">
+        <h3>{{ org.name }}</h3>
+        <p class="meta">{{ org.division }} · {{ org.ministry ? t.ministry : t.publicBody }}</p>
+      </article>
+    } @empty {
+      <p class="empty">{{ t.noEntries }}</p>
+    } }
+  </section>
+  <section class="surface">
+    <div class="panel-heading">
+      <h2>
+        {{ t.staff }} <span class="counter">{{ catalogue().people.length }}</span>
+      </h2>
+    </div>
+    <!-- Le catalogue peut donner plusieurs fonctions au même agent ; chaque fonction possède sa ligne. -->
+    @for (p of catalogue().people; track p.id + ':' + p.role) {
+      <article class="entry directory-person">
+        <i class="avatar">{{ initials(p.name) }}</i>
+        <div>
+          <h3>{{ p.name }}</h3>
+          <p class="meta">{{ label(p.role) }} · {{ p.division }}</p>
+        </div>
+      </article>
+    } @empty {
+      <p class="empty">{{ t.noEntries }}</p>
+    }
+  </section>
+</div>
+@if (editor(); as item) {
+  <nao-organisation-form [source]="item === 'new' ? null : item" [heads]="catalogue().managementHeads"
+    (cancel)="editor.set(null)" (saved)="refresh(true)" (reload)="refresh(false)" />
+}

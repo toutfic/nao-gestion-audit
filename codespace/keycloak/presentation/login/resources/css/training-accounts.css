@@ -1,0 +1,89 @@
+/* Lien vers la démo ou bouton de préremplissage, chaque compte reste accessible au clavier comme au toucher.
+   Les deux colonnes gardent les mots de passe en clair lisibles lorsque les libellés sont longs. */
+.demo-accounts {
+  --demo-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  min-width: 0;
+  padding: 1rem;
+  margin-block-start: 1.5rem;
+  border: 1px solid #c9ddda;
+  border-radius: .6rem;
+  background: #f4f8f7;
+  color: #18394b;
+  text-align: start;
+}
+.demo-accounts h2 {
+  margin: 0;
+  color: var(--audit-ink);
+  font: 600 1.22rem/1.25 Georgia, serif;
+}
+.demo-accounts p { margin: .35rem 0 0; font-size: .875rem; line-height: 1.45; }
+.demo-columns, .demo-accounts .demo-account-action {
+  display: grid;
+  grid-template-columns: var(--demo-columns);
+  align-items: center;
+  gap: .65rem;
+  padding-inline: .45rem;
+}
+.demo-columns {
+  margin-top: .9rem;
+  padding-block-end: .3rem;
+  color: #47616b;
+  font-size: .75rem;
+  font-weight: 650;
+}
+.demo-accounts ul { margin: 0; padding: 0; list-style: none; }
+.demo-accounts li { margin: 0; padding: 0; border-top: 1px solid #d2e1de; }
+.demo-accounts .demo-account-action {
+  width: 100%;
+  min-height: 44px;
+  padding-block: .44rem;
+  border: 0;
+  border-radius: .25rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.demo-accounts .demo-account-action:hover { background: #e2eeeb; }
+.demo-accounts .demo-account-action:focus-visible { outline: 3px solid var(--audit-teal); outline-offset: -2px; }
+.demo-identity { display: grid; gap: .1rem; }
+.demo-identity strong { font-size: .835rem; line-height: 1.25; }
+.demo-accounts code {
+  min-width: 0;
+  color: #274b5e;
+  font: .77rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.demo-identity code { color: #45616c; }
+
+/* Sur grand écran la liste reste à côté des champs. Le sélecteur de langue appartient au bandeau commun. */
+@media (min-width: 56rem) {
+  .pf-v5-c-login__container:has(.demo-accounts) {
+    /* PatternFly réserve une piste étroite et des marges intérieures pour un formulaire seul.
+       Le conteneur de présentation porte lui-même les marges entre la carte et le bord de page. */
+    width: calc(100% - 4rem);
+    max-width: 65rem;
+    padding-inline: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #kc-form-wrapper:has(.demo-accounts) {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    align-items: start;
+    gap: clamp(1.6rem, 4vw, 3rem);
+  }
+  .demo-accounts { margin-block-start: 0; }
+}
+@media (max-width: 35rem) {
+  /* Les identifiants doivent aussi tenir dans la carte une fois les deux panneaux empilés. */
+  .pf-v5-c-login__main:has(.demo-accounts) :is(.pf-v5-c-login__main-header, .pf-v5-c-login__main-body) {
+    padding-inline: clamp(.75rem, 4vw, 1.35rem);
+  }
+}
+@media (max-width: 26rem) {
+  .demo-accounts { padding: .7rem; }
+  .demo-columns, .demo-accounts .demo-account-action { padding-inline: .2rem; gap: .45rem; }
+}

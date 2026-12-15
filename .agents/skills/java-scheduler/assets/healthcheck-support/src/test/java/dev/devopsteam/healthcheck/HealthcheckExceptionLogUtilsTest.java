@@ -9,39 +9,41 @@ import ch.qos.logback.classic.spi.ThrowableProxyUtil;
 import ch.qos.logback.core.read.ListAppender;
 import java.io.IOException;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.slf4j.LoggerFactory;
 
 /**
  * Vérifie les événements réellement envoyés à Logback, plutôt que la présence
  * d'un appel de méthode : WARN ne doit pas embarquer de throwable et DEBUG ne
  * doit révéler aucun message HTTP/SQL, même dans les causes et suppressed.
  */
+@Slf4j
 class HealthcheckExceptionLogUtilsTest {
 
-    private final Logger logger = (Logger) LoggerFactory.getLogger(HealthcheckExceptionLogUtilsTest.class);
+    // Seule la capture des événements nécessite l'accès à Logback.
+    private final Logger capture = (Logger) log;
     private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
     private Level previousLevel;
     private boolean previousAdditive;
 
     @BeforeEach
     void observeLesEvenementsSansLesEnvoyerALaConsole() {
-        previousLevel = logger.getLevel();
-        previousAdditive = logger.isAdditive();
-        logger.setLevel(Level.DEBUG);
-        logger.setAdditive(false);
+        previousLevel = capture.getLevel();
+        previousAdditive = capture.isAdditive();
+        capture.setLevel(Level.DEBUG);
+        capture.setAdditive(false);
         appender.start();
-        logger.addAppender(appender);
+        capture.addAppender(appender);
     }
 
     @AfterEach
     void restaureLeLoggerPartageAvecLesAutresTests() {
-        logger.detachAppender(appender);
+        capture.detachAppender(appender);
         appender.stop();
-        logger.setLevel(previousLevel);
-        logger.setAdditive(previousAdditive);
+        capture.setLevel(previousLevel);
+        capture.setAdditive(previousAdditive);
     }
 
     @Test
@@ -52,7 +54,7 @@ class HealthcheckExceptionLogUtilsTest {
         StackTraceElement frame = new StackTraceElement("com.calinfo.test.Worker", "execute", "Worker.java", 42);
         failure.setStackTrace(new StackTraceElement[]{frame});
 
-        HealthcheckExceptionLogUtils.recovered(logger, "Supervision différée", failure);
+        HealthcheckExceptionLogUtils.recovered(log, "Supervision différée", failure);
 
         assertThat(appender.list).hasSize(2);
         ILoggingEvent debug = appender.list.get(0);
@@ -71,7 +73,7 @@ class HealthcheckExceptionLogUtilsTest {
 
     @Test
     void unePriseEnChargeNormaleNeProduitQueLeDiagnosticDebug() {
-        HealthcheckExceptionLogUtils.handled(logger, "Identité rejetée", new IllegalArgumentException("entrée-factice"));
+        HealthcheckExceptionLogUtils.handled(log, "Identité rejetée", new IllegalArgumentException("entrée-factice"));
 
         assertThat(appender.list).hasSize(1);
         assertThat(appender.list.get(0).getLevel()).isEqualTo(Level.DEBUG);
@@ -110,7 +112,7 @@ class HealthcheckExceptionLogUtilsTest {
         assertThat(diagnostic.getCause().getCause()).isSameAs(diagnostic);
         assertThat(diagnostic.getSuppressed()[0]).isSameAs(diagnostic.getCause());
 
-        HealthcheckExceptionLogUtils.recovered(logger, "Cycle différé", first);
+        HealthcheckExceptionLogUtils.recovered(log, "Cycle différé", first);
         assertThat(ThrowableProxyUtil.asString(appender.list.get(0).getThrowableProxy()))
                 .contains(IllegalStateException.class.getName(), IllegalArgumentException.class.getName())
                 .doesNotContain("premier-secret-factice", "second-secret-factice");
@@ -122,7 +124,7 @@ class HealthcheckExceptionLogUtilsTest {
         assertThat(diagnostic.getStackTrace()).isEmpty();
         assertThat(diagnostic.getCause()).isNull();
 
-        HealthcheckExceptionLogUtils.handled(logger, "Diagnostic absent", null);
+        HealthcheckExceptionLogUtils.handled(log, "Diagnostic absent", null);
         assertThat(appender.list).hasSize(1);
         assertThat(appender.list.get(0).getThrowableProxy()).isNotNull();
     }

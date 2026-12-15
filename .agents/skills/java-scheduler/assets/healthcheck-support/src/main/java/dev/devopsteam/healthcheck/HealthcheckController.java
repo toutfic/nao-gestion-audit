@@ -7,8 +7,7 @@ package dev.devopsteam.healthcheck;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -23,12 +22,12 @@ import org.springframework.web.bind.annotation.RestController;
  * Le principal et le rôle Servlet sont fournis par l'authentification du projet ;
  * sans cet adaptateur, la relance est refusée. L'UUID seul n'autorise jamais le job.
  */
+@Slf4j
 @RestController
 @RequestMapping(HealthcheckController.BASE_PATH)
 @ConditionalOnProperty(prefix = "devops.healthcheck", name = "enabled", havingValue = "true")
 public class HealthcheckController {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(HealthcheckController.class);
     public static final String BASE_PATH = "/healthchecks";
 
     private final HealthcheckService service;
@@ -62,7 +61,7 @@ public class HealthcheckController {
                 return ResponseEntity.notFound().build();
             }
         } catch (IllegalArgumentException exception) {
-            HealthcheckExceptionLogUtils.handled(LOGGER,
+            HealthcheckExceptionLogUtils.handled(log,
                     "Identité de relance rejetée : UUID invalide", exception);
             return ResponseEntity.notFound().build();
         }

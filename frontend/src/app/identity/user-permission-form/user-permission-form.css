@@ -1,0 +1,10 @@
+/* Le dialogue est indépendant de la largeur de la liste, y compris avec les grandes polices mobiles. */
+dialog { width: min(32rem, calc(100% - 2rem)); max-height: 90dvh; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
+dialog::backdrop { background: #092a4299; }
+form { padding: 1.25rem; display: grid; gap: 1rem; }
+header p { color: var(--muted); margin-top: .4rem; overflow-wrap: anywhere; }
+fieldset { border: 1px solid var(--line); border-radius: 6px; padding: .75rem; }
+legend { font-weight: 600; padding: 0 .25rem; }
+.choice { display: flex; align-items: center; gap: .55rem; padding: .35rem; }
+.choice input { width: auto; min-height: 0; }
+footer { display: flex; gap: .5rem; justify-content: flex-end; }

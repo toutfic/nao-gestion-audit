@@ -9,11 +9,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.SimpleLock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -25,9 +24,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * réessaie avec des appels HTTP bornés. Son verrou programmatique est volontaire :
  * ce bootstrap ne peut pas dépendre d'un healthcheck qu'il est en train de créer.
  */
+@Slf4j
 public class HealthcheckManager {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(HealthcheckManager.class);
     private final HealthcheckService service;
     private final HealthcheckClient client;
     private final HealthcheckProperties properties;
@@ -58,7 +57,7 @@ public class HealthcheckManager {
      */
     @Scheduled(fixedDelayString = "${devops.healthcheck.retry-delay:PT5M}")
     public void registerAll() {
-        LOGGER.info("Début du scheduler {} [executionId={}]", HealthcheckProperties.REGISTRATION_LOCK_NAME, SchedulerExecutionTrace.begin());
+        log.info("Début du scheduler {} [executionId={}]", HealthcheckProperties.REGISTRATION_LOCK_NAME, SchedulerExecutionTrace.begin());
         SimpleLock registrationLock = null;
         try {
             // Le démarrage applicatif et les appels directs doivent conserver la même frontière.
@@ -82,18 +81,18 @@ public class HealthcheckManager {
             }
         } catch (RuntimeException exception) {
             // Le prochain cycle constitue l'alternative ; le diagnostic expurge les données HTTP/SQL.
-            HealthcheckExceptionLogUtils.recovered(LOGGER,
+            HealthcheckExceptionLogUtils.recovered(log,
                     "Enregistrement des healthchecks différé", exception);
         } finally {
             if (registrationLock != null) {
                 try {
                     registrationLock.unlock();
                 } catch (RuntimeException exception) {
-                    HealthcheckExceptionLogUtils.recovered(LOGGER,
+                    HealthcheckExceptionLogUtils.recovered(log,
                             "Libération du verrou d'enregistrement différée", exception);
                 }
             }
-            LOGGER.info("Fin du scheduler {} [executionId={}]", HealthcheckProperties.REGISTRATION_LOCK_NAME, SchedulerExecutionTrace.end());
+            log.info("Fin du scheduler {} [executionId={}]", HealthcheckProperties.REGISTRATION_LOCK_NAME, SchedulerExecutionTrace.end());
         }
     }
 
@@ -112,7 +111,7 @@ public class HealthcheckManager {
             client.updateLaunchUrl(check, launchUrl);
         } catch (RuntimeException exception) {
             // Une erreur sur un nom ne doit pas empêcher l'intégration des autres.
-            HealthcheckExceptionLogUtils.recovered(LOGGER,
+            HealthcheckExceptionLogUtils.recovered(log,
                     "Enregistrement d'un healthcheck différé", exception);
         }
     }

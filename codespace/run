@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Pilote l'aperçu privé existant et l'instance de formation isolée sur le même poste."""
+import argparse
+import fcntl
+import hmac
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import tempfile
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import urlopen
+from locale_upgrade import ensure_demo_locales
+
+ROOT = Path(__file__).resolve().parent
+STATE = ROOT / ".local"
+TRAINING = ROOT / "training"
+ACCOUNTS = ("registry", "division-head", "team-leader", "auditor", "committee", "auditee", "admin")
+COMPOSE = ("docker", "compose", "-f", str(ROOT / "compose.yaml"))
+
+
+def public_origin(port=8080):
+    """Deux noms d'hôtes distincts isolent les cookies, que les navigateurs partagent entre ports."""
+    if os.environ.get("CODESPACES") != "true":
+        host = "127.0.0.1" if port == 8081 else "localhost"
+        return f"http://{host}:{port}"
+    name = os.environ.get("CODESPACE_NAME", "")
+    domain = os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "")
+    if not re.fullmatch(r"[a-z0-9-]+", name) or not re.fullmatch(r"[a-z0-9.-]+", domain):
+        raise SystemExit("The Codespaces forwarding address is unavailable.")
+    return f"https://{name}-{port}.{domain}"
+
+
+def write_private_json(path, data, *, mode=0o600):
+    """Publie le JSON complet par renommage, avec les droits fixés avant sa publication."""
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8") as file:
+        json.dump(data, file, indent=2, ensure_ascii=False)
+        file.write("\n")
+        file.flush()
+        os.fchmod(file.fileno(), mode)
+        os.fsync(file.fileno())
+        name = file.name
+    os.replace(name, path)
+
+
+def write_training_realm(state):
+    """Génère l'import de formation avec les mêmes exemples publics que le tableau de connexion.
+
+    Le modèle source conserve ses paramètres d'infrastructure. Les sept mots de passe de
+    formation proviennent du manifeste versionné, indépendamment des installations persistées.
+    """
+    accounts = json.loads((TRAINING / "accounts.json").read_text(encoding="utf-8"))
+    realm = json.loads((ROOT / "keycloak/nao-realm.json").read_text(encoding="utf-8"))
+    if set(accounts) != set(ACCOUNTS) or {user["username"] for user in realm["users"]} != set(ACCOUNTS):
+        raise SystemExit("The training catalogue and the identity realm define different accounts.")
+    for user in realm["users"]:
+        user["credentials"] = [{"type": "password", "value": accounts[user["username"]], "temporary": False}]
+    path = state / "training-realm.json"
+    # Le serveur d'identité s'exécute sous un autre UID. Seul ce modèle aux exemples
+    # publics lui est monté ; les secrets techniques restent dans installation.json privé.
+    write_private_json(path, realm, mode=0o444)
+    return path
+
+
+def settings(origin, action, *, state=STATE, training=False):
+    """Chaque projet crée une seule fois ses propres comptes techniques, client et bases."""
+    installation = state / "installation.json"
+    if not installation.exists():
+        if action != "start":
+            raise SystemExit("This preview has not been initialized.")
+        # Si le répertoire privé a été perdu, les volumes doivent être restaurés avec sa sauvegarde.
+        project = "nao-audit-training" if training else "nao-audit-preview"
+        result = subprocess.run(["docker", "volume", "ls", "-q", "--filter",
+                                 f"label=com.docker.compose.project={project}"],
+                                check=True, capture_output=True, text=True)
+        if result.stdout.strip():
+            raise SystemExit(f"Existing {project} volumes found. Restore that instance's private state before starting.")
+        data = {
+            "origin": origin,
+            "serviceSecrets": {name: secrets.token_urlsafe(36) for name in
+                               ("NAO_AUDIT_DB_PASSWORD", "NAO_IDENTITY_DB_PASSWORD", "NAO_OIDC_SECRET")},
+        }
+        if not training:
+            data["accounts"] = {user: secrets.token_urlsafe(24) for user in ACCOUNTS}
+        write_private_json(installation, data)
+    data = json.loads(installation.read_text(encoding="utf-8"))
+    if data["origin"] != origin:
+        raise SystemExit("The registered sign-in address differs. Use the original preview or migrate the realm.")
+    parts = urlsplit(origin)
+    config = dict(data["serviceSecrets"], NAO_PUBLIC_ORIGIN=origin, NAO_HOST=parts.netloc,
+                  NAO_SCHEME=parts.scheme, NAO_PORT=str(parts.port or 443),
+                  NAO_COOKIE_SECURE=str(parts.scheme == "https").lower())
+    # Le serveur applicatif et Keycloak reçoivent chacun un secret dérivé à sens unique.
+    # Les deux secrets d'initialisation restent exclusivement dans leurs conteneurs PostgreSQL.
+    for store in ("AUDIT", "IDENTITY"):
+        bootstrap = config[f"NAO_{store}_DB_PASSWORD"]
+        config[f"NAO_{store}_DB_BOOTSTRAP"] = bootstrap
+        config[f"NAO_{store}_DB_PASSWORD"] = hmac.digest(bootstrap.encode(), b"workspace-login-v1", "sha256").hex()
+    if training:
+        # Seul le processus de l'aperçu reçoit ses mots de passe. Effacer une valeur
+        # éventuellement héritée de l'appelant avant de construire l'environnement de formation.
+        for username in ACCOUNTS:
+            config["NAO_" + username.upper().replace("-", "_") + "_PASSWORD"] = ""
+        realm = write_training_realm(state) if action == "start" else state / "training-realm.json"
+        config["NAO_TRAINING_REALM"] = str(realm)
+    else:
+        # Ce fichier privé reste le contrat des recettes historiques. La passerelle n'y a pas accès.
+        if action == "start":
+            write_private_json(state / "demo-accounts.json", data["accounts"])
+        for username in ACCOUNTS:
+            config["NAO_" + username.upper().replace("-", "_") + "_PASSWORD"] = data["accounts"][username]
+    return dict(os.environ, **config)
+
+
+def ready(origin, port=8080):
+    """Vérifie le formulaire OIDC et le refus d'une lecture anonyme du profil courant."""
+    query = urlencode({"client_id": "nao-app", "scope": "openid", "response_type": "code",
+                       "redirect_uri": origin + "/login/oauth2/code/nao",
+                       "code_challenge_method": "S256", "code_challenge": "a" * 43})
+    local = f"http://127.0.0.1:{port}"
+    try:
+        with urlopen(local + "/identity/realms/nao/protocol/openid-connect/auth?" + query, timeout=4) as page:
+            if b"kc-form-login" not in page.read(256_000):
+                return False
+        try:
+            with urlopen(local + "/api/v1/users/current", timeout=4):
+                return False
+        except HTTPError as error:
+            return error.code == 401
+    except (URLError, TimeoutError, ConnectionError):
+        return False
+
+
+def operate(action, *, training):
+    """Applique une opération à un seul projet : les noms Compose isolent volumes et réseaux."""
+    port = 8081 if training else 8080
+    origin = public_origin(port)
+    state = TRAINING / ".local" if training else STATE
+    project = "nao-audit-training" if training else "nao-audit-preview"
+    compose = [*COMPOSE, "-p", project]
+    if training:
+        compose.extend(["-f", str(TRAINING / "compose.yaml")])
+    if action != "start" and not (state / "installation.json").is_file():
+        # Une installation historique peut précéder le premier lancement de l'espace de formation.
+        print(f"{project} has not been initialized.")
+        return
+    state.mkdir(mode=0o700, exist_ok=True)
+    runtime = settings(origin, action, state=state, training=training)
+    if action != "start":
+        subprocess.run([*compose, "ps" if action == "status" else "stop"], env=runtime, check=True)
+        return
+    subprocess.run([*compose, "up", "--build", "--detach"], env=runtime, check=True)
+    expires = time.monotonic() + 240
+    while time.monotonic() < expires:
+        if ready(origin, port):
+            if not training:
+                ensure_demo_locales(compose, runtime, state, write_private_json)
+            print(f"{'Training workspace (public sample accounts)' if training else 'Private audit workspace'} is ready: {origin}")
+            return
+        time.sleep(2)
+    raise SystemExit(f"{project} did not become ready within four minutes. Check its app and identity container logs locally.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Manage both the private audit workspace and the separate training instance.")
+    parser.add_argument("action", nargs="?", choices=("start", "stop", "status"), default="start")
+    args = parser.parse_args()
+    os.umask(0o077)
+    subprocess.run(["docker", "info", "--format", "Docker ready"], check=True)
+    STATE.mkdir(mode=0o700, exist_ok=True)
+    # Un verrou commun empêche que start et stop s'entrecroisent entre les deux projets.
+    with (STATE / "launch.lock").open("a", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        operate(args.action, training=False)
+        operate(args.action, training=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except FileNotFoundError:
+        raise SystemExit("Docker with Compose must be installed to start the preview.")
+    except subprocess.CalledProcessError as failure:
+        raise SystemExit(f"Preview command failed (exit {failure.returncode}). Check the preceding build or service output.")

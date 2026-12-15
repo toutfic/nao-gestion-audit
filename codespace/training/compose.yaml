@@ -1,0 +1,15 @@
+# Le lanceur applique cette surcharge exclusivement au projet nao-audit-training.
+# Compose donne à ce projet ses propres réseaux, volumes et conteneurs.
+services:
+  keycloak:
+    volumes:
+      - type: bind
+        source: ${NAO_TRAINING_REALM:?Start the training instance with codespace/run}
+        target: /opt/keycloak/data/import/nao-realm.json
+        read_only: true
+        bind: {create_host_path: false}
+  app:
+    environment:
+      NAO_TRAINING_SIGN_IN: 'true'
+  gateway:
+    ports: !override ["127.0.0.1:8081:8080"]

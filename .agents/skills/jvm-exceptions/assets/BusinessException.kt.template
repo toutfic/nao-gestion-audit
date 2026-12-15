@@ -2,6 +2,7 @@ package __EXCEPTION_PACKAGE__
 
 /**
  * Signale une règle métier refusant une opération, sans dépendance au transport.
+ * Chaque domaine spécialise cette base commune sans dépendre d'un autre métier.
  * Le code stable et ses paramètres publics sont transmis sans traduction au client.
  * Un canal sans rendu client peut traduire séparément son contenu côté serveur.
  * Les copies défensives protègent la structure du tableau, pas les objets contenus ;

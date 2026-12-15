@@ -1,5 +1,7 @@
 package __PACKAGE__
 
+import __MARKER_PACKAGE__.DynamicListDto
+
 /**
  * Définit les cas d'usage CRUD indépendamment du transport HTTP.
  * Cette interface est le contrat public du domaine, consommé hors de son impl.
@@ -8,17 +10,17 @@ package __PACKAGE__
  * Les résultats sont des représentations, sans exposer les entités persistantes.
  */
 interface FooService {
-    fun create(resource: FooApiResource): FooApiResource
+    fun create(resource: FooResource): FooResource
 
-    fun read(id: Long): FooApiResource
+    fun read(id: Long): FooResource
 
     /**
      * Liste à partir de l'offset exact start ; count conserve le total correspondant.
      * Les bornes start >= 0 et 1 <= limit <= 200 sont illustratives et ajustables.
      */
-    fun list(start: Int, limit: Int): DynamicListDto<FooApiResource>
+    fun list(start: Int, limit: Int): DynamicListDto<FooResource>
 
-    fun update(id: Long, resource: FooApiResource): FooApiResource
+    fun update(id: Long, resource: FooResource): FooResource
 
     fun delete(id: Long)
 }

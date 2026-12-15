@@ -22,6 +22,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
+import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -243,8 +244,8 @@ class SchedulerExecutionIntegrationTest {
     }
 
     /** Job minimal dont la durée ou l'erreur restent sous le contrôle du scénario. */
+    @Slf4j
     static class TestScheduler {
-        private static final org.slf4j.Logger LOGGER = LoggerFactory.getLogger(TestScheduler.class);
         private final Execution execution;
         private final TransactionalWorkService service;
 
@@ -257,7 +258,7 @@ class SchedulerExecutionIntegrationTest {
         @SchedulerLock(name = JOB, lockAtMostFor = "PT1M")
         @Scheduled(cron = Scheduled.CRON_DISABLED)
         public void run() {
-            LOGGER.info("Début du scheduler {} [executionId={}]", JOB, SchedulerExecutionTrace.begin());
+            log.info("Début du scheduler {} [executionId={}]", JOB, SchedulerExecutionTrace.begin());
             try {
                 if (TransactionSynchronizationManager.isActualTransactionActive()) {
                     throw new IllegalStateException("Le scheduler doit être exécuté hors transaction");
@@ -266,7 +267,7 @@ class SchedulerExecutionIntegrationTest {
                 execution.transactionInScheduler = TransactionSynchronizationManager.isActualTransactionActive();
                 service.run();
             } finally {
-                LOGGER.info("Fin du scheduler {} [executionId={}]", JOB, SchedulerExecutionTrace.end());
+                log.info("Fin du scheduler {} [executionId={}]", JOB, SchedulerExecutionTrace.end());
             }
         }
     }

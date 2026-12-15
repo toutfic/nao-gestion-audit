@@ -49,8 +49,10 @@ attributions du code. Cette carte vaut aussi lors du portage Kotlin.
    imports ensemble selon la carte ci-dessus ; ne pas conserver le namespace
    du banc comme nouveau package applicatif.
 3. Fusionner les dépendances standard du [POM de vérification](../assets/healthcheck-support/pom.xml) :
-   Spring Web, AOP, JDBC, ShedLock Spring et son provider JDBC. Réutiliser les
-   dépendances déjà présentes et garder des versions cohérentes avec le dépôt.
+   Spring Web, AOP, JDBC, ShedLock Spring et son provider JDBC, ainsi que
+   Lombok à la compilation. Vérifier la [génération de `log` par `@Slf4j`](../../../../docs/development/kotlin-spring.md#loggers-java-et-kotlin)
+   dans le langage cible. Réutiliser les dépendances déjà présentes et
+   garder des versions cohérentes avec le dépôt.
 4. Adapter les tests aux outils de celui-ci et à une base de test locale.
 
 Le POM embarqué compile le kit avec Java 17, Spring Boot 3.3.5 et ShedLock 5.13.0.
